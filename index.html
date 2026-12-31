@@ -1,0 +1,3917 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>動物方位小冒險</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="方位小冒險">
+  <meta name="theme-color" content="#BAE6FD">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       BASE RESET & MOBILE TOUCH ERGONOMICS
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #2D221C;
+      touch-action: manipulation;
+    }
+
+    /* Reliable visibility toggle that overrides Tailwind flex/grid classes */
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Tactile 3D bubbly buttons */
+    .btn-bubbly {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      box-shadow: 0 5px 0 rgba(45, 34, 28, 0.18);
+    }
+    .btn-bubbly:active {
+      transform: translateY(4px) scale(0.96);
+      box-shadow: 0 1px 0 rgba(45, 34, 28, 0.18);
+    }
+
+    /* =====================================================================
+       STORYBOOK CHARACTER LAYERED MICRO-ANIMATIONS
+       ===================================================================== */
+    .char-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 6px 8px rgba(45, 34, 28, 0.16));
+    }
+
+    /* Natural eye blink every 3.8s */
+    @keyframes eyeBlink {
+      0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+      46%, 94% { transform: scaleY(0.08); }
+    }
+    .ch-eye-open {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: eyeBlink 4.2s ease-in-out infinite;
+    }
+    .ch-eye-happy {
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    /* When character celebrates, swap open eyes for smiling ^ ^ eyes */
+    .is-happy .ch-eye-open {
+      opacity: 0 !important;
+      animation: none;
+    }
+    .is-happy .ch-eye-happy {
+      opacity: 1 !important;
+    }
+
+    /* Gentle ear wiggle */
+    @keyframes earWiggleL {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-7deg); }
+    }
+    @keyframes earWiggleR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(7deg); }
+    }
+    .ch-ear-l {
+      transform-box: fill-box;
+      transform-origin: 80% 80%;
+      animation: earWiggleL 2.8s ease-in-out infinite;
+    }
+    .ch-ear-r {
+      transform-box: fill-box;
+      transform-origin: 20% 80%;
+      animation: earWiggleR 2.8s ease-in-out infinite;
+    }
+
+    /* Tail wag & wing flap */
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(12deg); }
+    }
+    .ch-tail {
+      transform-box: fill-box;
+      transform-origin: 15% 80%;
+      animation: tailWag 1.3s ease-in-out infinite;
+    }
+    @keyframes wingFlapL {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(14deg); }
+    }
+    @keyframes wingFlapR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-14deg); }
+    }
+    .ch-wing-l {
+      transform-box: fill-box;
+      transform-origin: right center;
+      animation: wingFlapL 1.1s ease-in-out infinite;
+    }
+    .ch-wing-r {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: wingFlapR 1.1s ease-in-out infinite;
+    }
+
+    /* Breathing body bob */
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-6px) scale(1.015, 0.985); }
+    }
+    .anim-idle {
+      animation: idleBob 2.6s ease-in-out infinite;
+    }
+
+    /* Soft organic glowing aura for the anchor character (no rigid white square!) */
+    @keyframes anchorAura {
+      0%, 100% {
+        box-shadow: 0 0 0 5px rgba(253, 224, 71, 0.72), 0 0 28px rgba(250, 204, 21, 0.55);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 12px rgba(253, 224, 71, 0.28), 0 0 40px rgba(245, 158, 11, 0.72);
+        transform: scale(1.03);
+      }
+    }
+    .anchor-meadow {
+      background: radial-gradient(circle at 50% 45%, rgba(255, 251, 235, 0.94) 0%, rgba(254, 240, 138, 0.78) 72%, rgba(251, 191, 36, 0.52) 100%);
+      border: 4px solid #FBBF24;
+      border-radius: 9999px;
+      animation: anchorAura 2.2s ease-in-out infinite;
+    }
+
+    /* Organic soft meadow/cloud pad under characters instead of stiff white boxes */
+    .story-pad {
+      background: radial-gradient(ellipse at 50% 58%, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.42) 66%, rgba(255, 255, 255, 0) 100%);
+      border-radius: 9999px;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .story-pad:hover {
+      transform: scale(1.06);
+    }
+    .story-pad:active {
+      transform: scale(0.94);
+    }
+
+    /* =====================================================================
+       GAMEPLAY ANIMATIONS (HAPPY, WOBBLE, HINT, PAINT, PEEKABOO, EGG)
+       ===================================================================== */
+    @keyframes happyJump {
+      0% { transform: scale(1) translateY(0); }
+      25% { transform: scale(1.18) translateY(-20px) rotate(-6deg); }
+      50% { transform: scale(1.08) translateY(-6px) rotate(6deg); }
+      75% { transform: scale(1.15) translateY(-15px) rotate(-3deg); }
+      100% { transform: scale(1.06) translateY(0); }
+    }
+    .anim-happy {
+      animation: happyJump 0.76s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-8px) rotate(-3.5deg); }
+      46% { transform: translateX(8px) rotate(3.5deg); }
+      70% { transform: translateX(-4px) rotate(-1.5deg); }
+    }
+    .anim-wobble {
+      animation: gentleWobble 0.46s ease-in-out;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 5px #FACC15, 0 0 26px rgba(250, 204, 21, 0.95);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 14px rgba(250, 204, 21, 0.35), 0 0 42px rgba(250, 204, 21, 1);
+        transform: scale(1.08);
+      }
+    }
+    .anim-hint {
+      animation: hintPulse 0.95s ease-in-out infinite !important;
+      border-radius: 9999px;
+    }
+
+    @keyframes hintFingerBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, -10px); }
+    }
+    .hint-finger {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      z-index: 45;
+      font-size: 32px;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+      animation: hintFingerBounce 0.7s ease-in-out infinite;
+    }
+
+    /* Magic Coloring Book Mode */
+    .coloring-bw .char-svg {
+      filter: grayscale(1) contrast(1.45) brightness(1.22) drop-shadow(0 4px 6px rgba(45, 34, 28, 0.14));
+      opacity: 0.92;
+      transition: filter 0.55s ease, transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .coloring-paper {
+      background: radial-gradient(circle at 50% 50%, #FFFFFF 0%, #FFFBEB 78%, rgba(254, 243, 199, 0.65) 100%);
+      border: 3px dashed #F59E0B;
+      border-radius: 9999px;
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.18);
+    }
+    @keyframes paintBloom {
+      0% { transform: scale(0.92); filter: saturate(0.2); }
+      50% { transform: scale(1.22) rotate(4deg); filter: saturate(1.45); }
+      100% { transform: scale(1.04) rotate(0deg); filter: saturate(1); }
+    }
+    .anim-paint-bloom {
+      animation: paintBloom 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Peekaboo Hide-and-Seek Mode */
+    @keyframes peekBob {
+      0%, 100% { transform: translateY(16%) rotate(-2deg); }
+      50% { transform: translateY(4%) rotate(2.5deg); }
+    }
+    .peek-hidden-char {
+      animation: peekBob 2.1s ease-in-out infinite;
+    }
+    .peek-cover {
+      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s ease;
+    }
+    .peek-revealed .peek-cover {
+      transform: translateY(42px) scale(0.45) rotate(10deg);
+      opacity: 0;
+    }
+    .peek-revealed .peek-hidden-char {
+      animation: none;
+      transform: translateY(-6%) scale(1.1);
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Magic Bubble Mode */
+    @keyframes bubbleFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.03); }
+    }
+    .anim-bubble {
+      animation: bubbleFloat 2.4s ease-in-out infinite;
+    }
+    .magic-bubble {
+      background: radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(186, 230, 253, 0.62) 45%, rgba(244, 114, 182, 0.36) 82%, rgba(255, 255, 255, 0.88) 100%);
+      border: 4px solid rgba(255, 255, 255, 0.94);
+      border-radius: 9999px !important;
+      box-shadow: inset -6px -8px 18px rgba(56, 189, 248, 0.35), inset 6px 6px 14px rgba(255, 255, 255, 0.92), 0 10px 22px rgba(14, 165, 233, 0.25);
+    }
+    @keyframes bubblePop {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.26); opacity: 0.85; }
+      100% { transform: scale(1.02); opacity: 1; }
+    }
+    .anim-pop {
+      animation: bubblePop 0.38s ease-out;
+    }
+
+    /* Feeding Chomp */
+    @keyframes chompAnim {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.2, 0.88); }
+      50% { transform: scale(0.92, 1.16); }
+      75% { transform: scale(1.14, 0.94); }
+    }
+    .anim-chomp {
+      animation: chompAnim 0.48s ease-in-out 2;
+    }
+
+    /* Surprise Egg Wobble & Hatch */
+    @keyframes eggWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.06); }
+      40% { transform: rotate(10deg) scale(1.08); }
+      60% { transform: rotate(-8deg) scale(1.05); }
+      80% { transform: rotate(6deg) scale(1.03); }
+    }
+    .anim-egg-idle {
+      animation: eggWiggle 2.2s ease-in-out infinite;
+    }
+    @keyframes eggTapShake {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.15, 0.9) rotate(-14deg); }
+      55% { transform: scale(0.92, 1.16) rotate(14deg); }
+      80% { transform: scale(1.08) rotate(-6deg); }
+    }
+    .anim-egg-tap {
+      animation: eggTapShake 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0.3) rotate(-25deg); opacity: 0; }
+      70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .anim-star-pop {
+      animation: starPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(-8px); }
+      50% { transform: translateX(16px); }
+    }
+    .anim-cloud {
+      animation: cloudDrift 9s ease-in-out infinite;
+    }
+
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 11px rgba(14, 165, 233, 0); }
+    }
+    .anim-speaking {
+      animation: speakPulse 0.92s ease-in-out infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .anim-recording {
+      animation: recPulse 1s ease-in-out infinite;
+    }
+
+    /* Drop Target Styling (soft glowing ring) */
+    .drop-zone {
+      background: rgba(255, 255, 255, 0.78);
+      border: 4px dashed #38BDF8;
+      border-radius: 9999px;
+      box-shadow: 0 8px 18px rgba(14, 165, 233, 0.18);
+      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: rgba(224, 242, 254, 0.96);
+      border-color: #0284C7;
+      transform: scale(1.08);
+    }
+
+    /* Floating particles */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9500;
+      font-size: 28px;
+      will-change: transform, opacity;
+      transition: transform 0.88s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.88s ease-out;
+    }
+
+    /* Drag Ghost & Flight Clone */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9200;
+      transform: translate(-50%, -50%) scale(1.14);
+      display: none;
+      filter: drop-shadow(0 14px 16px rgba(45, 34, 28, 0.25));
+    }
+    .flying-clone {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9100;
+      will-change: transform, left, top;
+    }
+
+    /* Responsive stage sizes tuned for iPhone portrait, iPad & Desktop */
+    .stage-slot {
+      width: clamp(94px, min(29vw, 18.5vh), 174px);
+      height: clamp(94px, min(29vw, 18.5vh), 174px);
+    }
+    .stage-anchor {
+      width: clamp(106px, min(32vw, 20.5vh), 190px);
+      height: clamp(106px, min(32vw, 20.5vh), 190px);
+    }
+    .stage-container-btn {
+      width: clamp(168px, min(49vw, 35vh), 294px);
+      height: clamp(156px, min(45vw, 32vh), 266px);
+    }
+    .stage-outside-btn {
+      width: clamp(118px, min(35vw, 25vh), 198px);
+      height: clamp(118px, min(35vw, 25vh), 198px);
+    }
+    .stage-fb-wrap {
+      width: min(92vw, 430px);
+      height: clamp(280px, 52vh, 430px);
+    }
+    .stage-fb-back {
+      width: clamp(92px, min(28vw, 17vh), 150px);
+      height: clamp(92px, min(28vw, 17vh), 150px);
+    }
+    .stage-fb-anchor {
+      width: clamp(112px, min(33vw, 20vh), 178px);
+      height: clamp(112px, min(33vw, 20vh), 178px);
+    }
+    .stage-fb-front {
+      width: clamp(106px, min(31vw, 19vh), 168px);
+      height: clamp(106px, min(31vw, 19vh), 168px);
+    }
+    .stage-row-slot {
+      width: clamp(88px, min(27vw, 17.5vh), 162px);
+      height: clamp(88px, min(27vw, 17.5vh), 162px);
+    }
+
+    /* Allow iOS Safari long-press to save snapshot image to Photos */
+    .allow-save-img {
+      user-select: auto !important;
+      -webkit-user-select: auto !important;
+      -webkit-touch-callout: default !important;
+    }
+
+    .scroll-smooth-touch {
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body class="w-screen h-full overflow-hidden bg-gradient-to-b from-sky-200 via-emerald-100 to-amber-100">
+
+  <!-- =========================================================
+       SCREEN 1: HOME / THEME & GAME MODE SELECTION
+       ========================================================= -->
+  <div id="screen-home" class="relative w-full h-full flex flex-col overflow-hidden">
+    <!-- Cheerful Storybook Sky Backdrop -->
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+        <defs>
+          <linearGradient id="homeSkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#BAE6FD"/>
+            <stop offset="56%" stop-color="#DCFCE7"/>
+            <stop offset="100%" stop-color="#FEF3C7"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="900" fill="url(#homeSkyGrad)"/>
+        <circle cx="695" cy="108" r="58" fill="#FEF08A"/>
+        <circle cx="695" cy="108" r="44" fill="#FDE047"/>
+        <g class="anim-cloud" opacity="0.92">
+          <ellipse cx="145" cy="112" rx="60" ry="26" fill="#FFFFFF"/>
+          <ellipse cx="182" cy="98" rx="42" ry="24" fill="#FFFFFF"/>
+          <ellipse cx="510" cy="158" rx="52" ry="23" fill="#FFFFFF"/>
+          <ellipse cx="545" cy="148" rx="34" ry="20" fill="#FFFFFF"/>
+        </g>
+        <path d="M0,730 Q210,650 430,725 T800,700 L800,900 L0,900 Z" fill="#86EFAC"/>
+        <path d="M0,795 Q270,735 530,805 T800,780 L800,900 L0,900 Z" fill="#4ADE80"/>
+        <!-- Little wildflowers -->
+        <circle cx="110" cy="830" r="7" fill="#FFF"/><circle cx="110" cy="830" r="3" fill="#FACC15"/>
+        <circle cx="660" cy="842" r="7" fill="#FBCFE8"/><circle cx="660" cy="842" r="3" fill="#F43F5E"/>
+        <circle cx="380" cy="856" r="6" fill="#FEF08A"/><circle cx="380" cy="856" r="2.5" fill="#F97316"/>
+      </svg>
+    </div>
+
+    <!-- Top Header -->
+    <header class="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-4 pt-3 pb-1 shrink-0">
+      <div class="flex items-center gap-2 bg-white/92 backdrop-blur px-3 py-2 rounded-2xl shadow-md border-2 border-white min-w-0">
+        <span class="text-2xl shrink-0">🧭</span>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-2xl font-black text-amber-950 leading-tight truncate">動物方位小冒險</h1>
+          <p id="home-summary" class="text-[11px] sm:text-xs font-bold text-sky-700 leading-tight truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openStickerAlbum()" class="btn-bubbly flex items-center gap-1 bg-amber-100 text-amber-950 font-black px-2.5 sm:px-3 py-2 rounded-2xl border-2 border-amber-300 text-xs sm:text-sm">
+          <span class="text-base sm:text-lg">📖</span>
+          <span id="home-sticker-count">0/18</span>
+        </button>
+        <button onclick="openVoiceStudio()" class="btn-bubbly flex items-center gap-1 bg-rose-100 text-rose-800 font-black px-2.5 sm:px-3 py-2 rounded-2xl border-2 border-rose-300 text-xs sm:text-sm">
+          <span class="text-base sm:text-lg">🎙️</span>
+          <span class="hidden sm:inline">爸媽錄音</span>
+        </button>
+        <button onclick="openSettings()" class="btn-bubbly flex items-center gap-1 bg-white text-slate-800 font-black px-2.5 sm:px-3 py-2 rounded-2xl border-2 border-sky-300 text-xs sm:text-sm">
+          <span class="text-base sm:text-lg">⚙️</span>
+          <span class="hidden sm:inline">設定</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="relative z-10 flex-1 overflow-y-auto scroll-smooth-touch px-3.5 sm:px-4 pb-6 pt-2 flex flex-col items-center justify-start sm:justify-center gap-3.5 max-w-4xl w-full mx-auto">
+      <!-- Game Mode Selector Pills (7 choices including Paint & Peekaboo!) -->
+      <div class="w-full bg-white/88 backdrop-blur-sm rounded-3xl p-2.5 sm:p-3 border-2 border-white shadow-md">
+        <div class="text-xs sm:text-sm font-black text-amber-900 mb-2 text-center">🎮 揀想玩嘅小遊戲</div>
+        <div id="home-mode-pills" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <!-- 4 Colorful Theme Cards -->
+      <div class="w-full">
+        <div class="text-sm sm:text-base font-black text-amber-950 mb-2 text-center drop-shadow-sm">👇 揀一個繪本世界即刻出發！</div>
+        <div id="home-themes" class="grid grid-cols-2 gap-3 sm:gap-4 w-full"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 2: MAIN GAMEPLAY STAGE
+       ========================================================= -->
+  <div id="screen-game" class="is-hidden relative w-full h-full flex flex-col overflow-hidden">
+    <!-- Full-screen Theme Scenery -->
+    <div id="game-scenery" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <!-- Compact Top Bar -->
+    <header class="relative z-20 flex items-center justify-between gap-2 px-3 pt-2.5 pb-1 shrink-0">
+      <button onclick="goHome()" class="btn-bubbly bg-white/95 text-slate-800 font-black px-3 py-2 rounded-2xl border-2 border-white text-sm sm:text-base flex items-center gap-1">
+        <span>🏠</span>
+        <span class="hidden sm:inline">主頁</span>
+      </button>
+
+      <!-- Star Progress Pill -->
+      <div id="star-progress" class="flex items-center justify-center flex-wrap gap-1 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full border-2 border-amber-200 shadow-md min-h-[40px]"></div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-quick-voice" onclick="quickToggleVoice()" aria-label="開關人聲" class="btn-bubbly bg-white/95 text-slate-800 font-black px-2.5 py-2 rounded-2xl border-2 border-white text-sm sm:text-base">
+          🔊
+        </button>
+        <button onclick="openSettings()" class="btn-bubbly bg-white/95 text-slate-800 font-black px-2.5 py-2 rounded-2xl border-2 border-white text-sm sm:text-base">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Big Clear Prompt Banner -->
+    <section class="relative z-20 px-3 pt-1 pb-1 shrink-0 flex justify-center">
+      <div class="w-full max-w-2xl bg-white/95 backdrop-blur rounded-3xl border-4 border-amber-300 shadow-lg px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between gap-2">
+        <div id="prompt-badge" class="shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl sm:text-3xl shadow-inner">🔍</div>
+        <div id="prompt-text" class="flex-1 text-center text-base sm:text-2xl font-black text-amber-950 leading-snug"></div>
+        <button id="btn-replay-voice" onclick="replayPromptVoice()" aria-label="再聽一次" class="btn-bubbly shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-sky-500 text-white font-black text-2xl flex items-center justify-center border-2 border-sky-200">
+          🔊
+        </button>
+      </div>
+    </section>
+
+    <!-- Floating Feedback Toast (pointer-events-none so it NEVER blocks tapping animals) -->
+    <div id="game-toast" class="is-hidden pointer-events-none fixed top-[116px] sm:top-[126px] left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full border-2 font-black text-sm sm:text-lg shadow-xl max-w-[92vw] text-center transition-all"></div>
+
+    <!-- Main Interactive Stage -->
+    <main id="game-stage" class="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-2 py-1"></main>
+
+    <!-- Bottom Interactive Dock (for Hop, Feed & Paint modes) -->
+    <footer id="game-dock" class="is-hidden relative z-20 shrink-0 px-3 pb-5 pt-1 flex justify-center">
+      <div class="bg-white/95 backdrop-blur border-4 border-sky-300 rounded-3xl shadow-xl px-4 py-2 flex items-center gap-3 max-w-md w-full justify-center">
+        <div id="drag-handle" class="cursor-grab active:cursor-grabbing flex items-center gap-3 touch-none">
+          <div id="drag-source" class="w-16 h-16 sm:w-20 sm:h-20 anim-idle shrink-0"></div>
+          <div class="text-left">
+            <div id="dock-title" class="text-sm sm:text-lg font-black text-amber-950"></div>
+            <div id="dock-hint" class="text-xs sm:text-sm font-bold text-sky-600">可以拖過去，或者直接撳佢！</div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 3: DRAWING REWARD STUDIO
+       ========================================================= -->
+  <div id="screen-draw" class="is-hidden relative w-full h-full flex flex-col bg-gradient-to-b from-amber-100 via-rose-50 to-sky-100 overflow-hidden">
+    <header class="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-white/90 border-b-2 border-amber-200 shadow-sm">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-2xl shrink-0">🎨</span>
+        <span class="text-sm sm:text-xl font-black text-amber-950 truncate">畫畫獎勵時間</span>
+        <span id="draw-timer-badge" class="is-hidden bg-amber-400 text-amber-950 font-black px-2 py-0.5 rounded-full text-xs sm:text-sm shadow shrink-0"></span>
+      </div>
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <button onclick="captureDrawingSnapshot()" class="btn-bubbly bg-sky-500 text-white font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm">📸 儲相</button>
+        <button onclick="undoDraw()" class="btn-bubbly bg-slate-100 text-slate-700 font-black px-2 py-1.5 rounded-xl text-xs sm:text-sm">↩️ 還原</button>
+        <button onclick="clearCanvas()" class="btn-bubbly bg-rose-100 text-rose-700 font-black px-2 py-1.5 rounded-xl text-xs sm:text-sm">🗑️ 清空</button>
+        <button onclick="finishDrawingEarly()" class="btn-bubbly bg-emerald-500 text-white font-black px-2.5 py-1.5 rounded-xl text-xs sm:text-sm">🔄 再玩</button>
+      </div>
+    </header>
+
+    <div id="canvas-wrapper" class="relative flex-1 min-h-0 m-2 sm:m-3 bg-white rounded-3xl border-4 border-amber-300 shadow-inner overflow-hidden">
+      <canvas id="draw-canvas" class="w-full h-full block touch-none cursor-crosshair"></canvas>
+    </div>
+
+    <footer class="shrink-0 bg-white/95 border-t-2 border-amber-200 px-2.5 pt-2 pb-4 space-y-2">
+      <div class="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
+        <div id="color-palette" class="flex items-center gap-1.5 sm:gap-2 shrink-0"></div>
+        <div class="flex items-center gap-1.5 shrink-0 pl-2 border-l-2 border-slate-200">
+          <button onclick="setBrushSize(8, this)" data-bsize="8" class="brush-size-btn w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center border-2 border-transparent"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span></button>
+          <button onclick="setBrushSize(16, this)" data-bsize="16" class="brush-size-btn w-8 h-8 rounded-full bg-sky-100 flex items-center justify-center border-2 border-sky-500"><span class="w-4 h-4 rounded-full bg-slate-700"></span></button>
+          <button onclick="setBrushSize(28, this)" data-bsize="28" class="brush-size-btn w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center border-2 border-transparent"><span class="w-5 h-5 rounded-full bg-slate-700"></span></button>
+          <button id="btn-fill" onclick="toggleFillTool()" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 font-black text-xs sm:text-sm border-2 border-transparent">🪣 填滿</button>
+          <button id="btn-eraser" onclick="toggleEraser()" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 font-black text-xs sm:text-sm border-2 border-transparent">🧽 擦膠</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <span class="text-xs font-black text-amber-800 shrink-0">貼紙印章：</span>
+        <div id="sticker-bar" class="flex items-center gap-1.5 shrink-0"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODAL 1: SURPRISE EGG & ROUND CELEBRATION
+       ========================================================= -->
+  <div id="modal-celebrate" class="is-hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-amber-50 to-white rounded-3xl border-4 border-amber-300 shadow-2xl max-w-md w-full p-5 sm:p-6 text-center space-y-3.5">
+      <div id="celebrate-visual" class="flex flex-col items-center justify-center min-h-[150px]"></div>
+      <h3 id="celebrate-title" class="text-2xl sm:text-3xl font-black text-amber-950">好叻呀！儲齊星星啦！</h3>
+      <p id="celebrate-desc" class="text-slate-600 font-bold text-sm sm:text-base"></p>
+      <div id="celebrate-actions" class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: COLLECTIBLE ANIMAL STICKER ALBUM
+       ========================================================= -->
+  <div id="modal-album" class="is-hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-amber-50 rounded-3xl border-4 border-amber-300 shadow-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 bg-amber-100 border-b-2 border-amber-200 shrink-0">
+        <div class="min-w-0">
+          <h2 class="text-lg sm:text-xl font-black text-amber-950">📖 動物貼紙簿</h2>
+          <p id="album-subtitle" class="text-[11px] sm:text-xs font-bold text-amber-800"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="captureAlbumSnapshot()" class="btn-bubbly bg-sky-500 text-white font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm">📸 儲貼紙簿</button>
+          <button onclick="closeStickerAlbum()" class="w-9 h-9 rounded-full bg-white text-slate-600 font-black shadow flex items-center justify-center">✕</button>
+        </div>
+      </div>
+      <div id="album-grid" class="flex-1 overflow-y-auto scroll-smooth-touch p-4 grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2B: SNAPSHOT / CAP SCREEN PREVIEW & SAVE
+       ========================================================= -->
+  <div id="modal-snapshot" class="is-hidden fixed inset-0 z-[60] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border-4 border-sky-300 shadow-2xl max-w-md w-full max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-sky-50 border-b-2 border-sky-100 shrink-0">
+        <h2 id="snapshot-title" class="text-lg font-black text-slate-800">📸 留念相片</h2>
+        <button onclick="closeSnapshotModal()" class="w-9 h-9 rounded-full bg-white text-slate-600 font-black shadow flex items-center justify-center">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto scroll-smooth-touch p-4 flex flex-col items-center gap-3">
+        <div class="w-full bg-slate-100 rounded-2xl p-2 border-2 border-slate-200 flex items-center justify-center">
+          <img id="snapshot-img" alt="留念相片" class="allow-save-img max-h-[54dvh] w-auto rounded-xl shadow-md" />
+        </div>
+        <p class="text-xs font-bold text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-center leading-relaxed">
+          📱 iPhone / iPad 可直接<b>長按上面張相 → 儲存到「相片」</b>，或者撳下面掣分享／下載！
+        </p>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t-2 border-slate-100 flex items-center gap-2 shrink-0">
+        <button id="btn-snapshot-share" onclick="shareSnapshotImage()" class="btn-bubbly flex-1 bg-sky-500 text-white font-black py-2.5 px-3 rounded-2xl text-sm">
+          📤 分享 / 儲入相簿
+        </button>
+        <button onclick="downloadSnapshotImage()" class="btn-bubbly bg-emerald-500 text-white font-black py-2.5 px-4 rounded-2xl text-sm">
+          ⬇️ 下載
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: PARENT PRAISE & ENCOURAGEMENT RECORDING STUDIO
+       ========================================================= -->
+  <div id="modal-studio" class="is-hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border-4 border-rose-300 shadow-2xl max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-rose-50 border-b-2 border-rose-100 shrink-0">
+        <div>
+          <h2 class="text-xl font-black text-rose-950">🎙️ 爸媽鼓勵錄音室</h2>
+          <p class="text-[11px] font-bold text-rose-700">題目由系統讀出完整情景，呢度專門錄爸媽稱讚同鼓勵！</p>
+        </div>
+        <button onclick="closeVoiceStudio()" class="w-9 h-9 rounded-full bg-white text-slate-600 font-black shadow flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="studio-alert" class="is-hidden mx-4 mt-3 px-3.5 py-2.5 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-950 text-xs font-bold leading-relaxed"></div>
+
+      <div id="studio-list" class="flex-1 overflow-y-auto scroll-smooth-touch p-4 space-y-3"></div>
+      <input id="studio-file-input" type="file" accept="audio/*" class="is-hidden" />
+
+      <div class="px-5 py-3 bg-rose-50/70 border-t-2 border-rose-100 flex items-center justify-between gap-2 shrink-0">
+        <span id="studio-count" class="text-xs font-black text-rose-800"></span>
+        <button onclick="closeVoiceStudio()" class="btn-bubbly bg-emerald-500 text-white font-black px-5 py-2 rounded-2xl text-sm">
+          ✅ 完成返回
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: PARENT SETTINGS
+       ========================================================= -->
+  <div id="modal-settings" class="is-hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl border-4 border-sky-300 shadow-2xl max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-sky-50 border-b-2 border-sky-100 shrink-0">
+        <h2 class="text-xl font-black text-slate-800">⚙️ 家長設定</h2>
+        <button onclick="closeSettings()" class="w-9 h-9 rounded-full bg-white text-slate-600 font-black shadow flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto scroll-smooth-touch p-4 sm:p-5 space-y-4 text-sm">
+        <!-- Questions per round -->
+        <div>
+          <label class="block font-black text-slate-700 mb-1.5">⭐ 每一局題數</label>
+          <div class="grid grid-cols-4 gap-2" id="set-questions">
+            <button data-val="3" onclick="setSetting('questionsPerRound', 3)" class="opt-btn py-2 rounded-xl font-black border-2">3 題</button>
+            <button data-val="5" onclick="setSetting('questionsPerRound', 5)" class="opt-btn py-2 rounded-xl font-black border-2">5 題</button>
+            <button data-val="8" onclick="setSetting('questionsPerRound', 8)" class="opt-btn py-2 rounded-xl font-black border-2">8 題</button>
+            <button data-val="10" onclick="setSetting('questionsPerRound', 10)" class="opt-btn py-2 rounded-xl font-black border-2">10 題</button>
+          </div>
+        </div>
+
+        <!-- Direction filter -->
+        <div>
+          <label class="block font-black text-slate-700 mb-1.5">🧭 練習方向</label>
+          <div class="grid grid-cols-2 gap-2" id="set-dir">
+            <button data-val="all" onclick="setSetting('directionFilter', 'all')" class="opt-btn py-2 rounded-xl font-black border-2">🌈 全部大混合</button>
+            <button data-val="ud" onclick="setSetting('directionFilter', 'ud')" class="opt-btn py-2 rounded-xl font-black border-2">⬆️⬇️ 上面・下面</button>
+            <button data-val="lr" onclick="setSetting('directionFilter', 'lr')" class="opt-btn py-2 rounded-xl font-black border-2">⬅️➡️ 左邊・右邊</button>
+            <button data-val="io" onclick="setSetting('directionFilter', 'io')" class="opt-btn py-2 rounded-xl font-black border-2">📦 入面・出面</button>
+            <button data-val="mb" onclick="setSetting('directionFilter', 'mb')" class="opt-btn py-2 rounded-xl font-black border-2">↔️ 中間・隔離</button>
+            <button data-val="fb" onclick="setSetting('directionFilter', 'fb')" class="opt-btn py-2 rounded-xl font-black border-2">👀 前面・後面</button>
+          </div>
+        </div>
+
+        <!-- Difficulty -->
+        <div>
+          <label class="block font-black text-slate-700 mb-1.5">🎯 干擾程度（上下左右／中間隔離適用）</label>
+          <div class="grid grid-cols-2 gap-2" id="set-diff">
+            <button data-val="easy" onclick="setSetting('difficulty', 'easy')" class="opt-btn py-2 rounded-xl font-black border-2">初階（2 個位置）</button>
+            <button data-val="hard" onclick="setSetting('difficulty', 'hard')" class="opt-btn py-2 rounded-xl font-black border-2">進階（4 個位置）</button>
+          </div>
+        </div>
+
+        <!-- Drawing reward -->
+        <div class="bg-amber-50 p-3.5 rounded-2xl border-2 border-amber-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-slate-800">🎨 完成每局開啟「畫畫獎勵」</span>
+            <button id="toggle-drawing" onclick="toggleDrawingSetting()" class="w-14 h-8 rounded-full transition-colors p-1 flex items-center">
+              <span class="w-6 h-6 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+          <div id="draw-timer-row">
+            <label class="block text-xs font-bold text-amber-900 mb-1">畫畫計時（到鐘會溫柔提示再玩）</label>
+            <div class="grid grid-cols-4 gap-1.5" id="set-drawmin">
+              <button data-val="0" onclick="setSetting('drawingMinutes', 0)" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">不限時</button>
+              <button data-val="1" onclick="setSetting('drawingMinutes', 1)" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">1 分鐘</button>
+              <button data-val="3" onclick="setSetting('drawingMinutes', 3)" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">3 分鐘</button>
+              <button data-val="5" onclick="setSetting('drawingMinutes', 5)" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">5 分鐘</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parent Voice Studio & Voice Source -->
+        <div class="bg-rose-50 p-3.5 rounded-2xl border-2 border-rose-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="font-black text-rose-950 block">🎙️ 爸媽鼓勵錄音室（稱讚＆鼓勵）</span>
+              <span id="settings-rec-summary" class="text-[11px] font-bold text-rose-700">系統讀題目情景，答啱答錯播你把聲</span>
+            </div>
+            <button onclick="openVoiceStudioFromSettings()" class="btn-bubbly bg-rose-500 text-white font-black px-3.5 py-2 rounded-xl text-xs shrink-0">
+              去錄音 🎙️
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🔊 語音播放方式</label>
+            <div class="grid grid-cols-2 gap-1.5" id="set-vsource">
+              <button data-val="auto" onclick="setSetting('voiceSource', 'auto')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">🌟 系統讀題＋爸媽稱讚</button>
+              <button data-val="parent_only" onclick="setSetting('voiceSource', 'parent_only')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">💛 爸媽親讀＋播稱讚</button>
+              <button data-val="system" onclick="setSetting('voiceSource', 'system')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">📱 全部系統廣東話</button>
+              <button data-val="off" onclick="setSetting('voiceSource', 'off')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">🔇 靜音（保留音效）</button>
+            </div>
+          </div>
+
+          <div id="voice-system-box" class="space-y-2 pt-1 border-t border-rose-200/70">
+            <div>
+              <label class="block text-xs font-bold text-sky-900 mb-1">系統廣東話語速（不變調）</label>
+              <div class="grid grid-cols-3 gap-1.5" id="set-vtone">
+                <button data-val="natural" onclick="setSetting('voiceTone', 'natural')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">🌟 自然原聲</button>
+                <button data-val="slow" onclick="setSetting('voiceTone', 'slow')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">🐢 慢速清晰</button>
+                <button data-val="gentle" onclick="setSetting('voiceTone', 'gentle')" class="opt-btn py-1.5 rounded-xl font-black border-2 text-xs">💛 輕柔微甜</button>
+              </div>
+            </div>
+
+            <div id="cantonese-voice-picker-wrap" class="is-hidden">
+              <label class="block text-xs font-bold text-sky-900 mb-1">裝置內嘅廣東話聲線</label>
+              <select id="cantonese-voice-select" onchange="onSelectCantoneseVoice(this.value)" class="w-full bg-white border-2 border-sky-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700"></select>
+            </div>
+
+            <div id="compact-voice-hint" class="is-hidden text-[11px] leading-relaxed font-bold text-amber-900 bg-amber-100/90 border border-amber-300 rounded-xl px-3 py-2">
+              💡 <b>令系統聲更似真人：</b>可去 iPhone「設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文 → 粵語（香港）」下載<b>「Siri」或「增強版」</b>，或者直接用上面嘅<b>「🎙️ 爸媽錄音室」</b>！
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="testVoiceNow()" class="btn-bubbly bg-sky-500 text-white font-black px-3.5 py-2 rounded-xl text-xs">
+                🔊 試聽聲音
+              </button>
+              <span id="voice-status" class="text-xs font-bold text-sky-800 text-right flex-1"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t-2 border-slate-100 flex justify-end shrink-0">
+        <button onclick="saveAndCloseSettings()" class="btn-bubbly bg-emerald-500 text-white font-black px-6 py-2.5 rounded-2xl text-base w-full sm:w-auto">
+          ✅ 儲存並返回
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag Ghost Element -->
+  <div id="drag-ghost"></div>
+
+  <script>
+    /* =====================================================================
+       1. STORYBOOK-STYLE HANDCRAFTED SVG CHARACTERS (LAYERED ANIMATION)
+       Warm cocoa outline (#4A3222), glossy blinking eyes, smiling ^ ^ eyes,
+       wiggling ears/tails/wings, rosy cheeks & ground shadow.
+       ===================================================================== */
+    const INK = '#4A3222';
+
+    // Helper for blinking open eyes + happy smiling ^ ^ eyes
+    function makeEyes(lx, rx, y, r = 5.2) {
+      return `
+        <g class="ch-eye-open">
+          <circle cx="${lx}" cy="${y}" r="${r}" fill="${INK}"/>
+          <circle cx="${lx + 1.8}" cy="${y - 1.8}" r="${(r * 0.36).toFixed(1)}" fill="#FFFFFF"/>
+          <circle cx="${lx - 1.4}" cy="${y + 1.6}" r="${(r * 0.18).toFixed(1)}" fill="#FFFFFF" opacity="0.7"/>
+          <circle cx="${rx}" cy="${y}" r="${r}" fill="${INK}"/>
+          <circle cx="${rx + 1.8}" cy="${y - 1.8}" r="${(r * 0.36).toFixed(1)}" fill="#FFFFFF"/>
+          <circle cx="${rx - 1.4}" cy="${y + 1.6}" r="${(r * 0.18).toFixed(1)}" fill="#FFFFFF" opacity="0.7"/>
+        </g>
+        <g class="ch-eye-happy">
+          <path d="M${lx - 5.5},${y + 1.5} Q${lx},${y - 6.5} ${lx + 5.5},${y + 1.5}" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M${rx - 5.5},${y + 1.5} Q${rx},${y - 6.5} ${rx + 5.5},${y + 1.5}" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+        </g>`;
+    }
+
+    const SVG_CHARS = {
+      dog: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="34" ry="7" fill="#4A3222" opacity="0.14"/>
+        <path class="ch-tail" d="M84,92 Q106,80 100,64" fill="none" stroke="#D97706" stroke-width="11" stroke-linecap="round"/>
+        <path class="ch-tail" d="M84,92 Q106,80 100,64" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+        <g class="ch-ear-l"><ellipse cx="26" cy="58" rx="15" ry="26" fill="#B45309" stroke="${INK}" stroke-width="3.2" transform="rotate(14 26 58)"/></g>
+        <g class="ch-ear-r"><ellipse cx="94" cy="58" rx="15" ry="26" fill="#B45309" stroke="${INK}" stroke-width="3.2" transform="rotate(-14 94 58)"/></g>
+        <ellipse cx="60" cy="87" rx="29" ry="22" fill="#F59E0B" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="91" rx="17" ry="14" fill="#FEF3C7"/>
+        <ellipse cx="43" cy="105" rx="9" ry="6" fill="#FBBF24" stroke="${INK}" stroke-width="2.8"/>
+        <ellipse cx="77" cy="105" rx="9" ry="6" fill="#FBBF24" stroke="${INK}" stroke-width="2.8"/>
+        <rect x="40" y="71" width="40" height="8" rx="4" fill="#EF4444" stroke="${INK}" stroke-width="2.5"/>
+        <circle cx="60" cy="79" r="5" fill="#FACC15" stroke="${INK}" stroke-width="2.2"/>
+        <circle cx="60" cy="49" r="31" fill="#FBBF24" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M36,36 Q48,22 68,24" fill="none" stroke="#FDE68A" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+        <ellipse cx="60" cy="58" rx="18" ry="13" fill="#FEF3C7"/>
+        ${makeEyes(46, 74, 46, 5.2)}
+        <ellipse cx="36" cy="56" rx="6" ry="3.8" fill="#FB7185" opacity="0.55"/>
+        <ellipse cx="84" cy="56" rx="6" ry="3.8" fill="#FB7185" opacity="0.55"/>
+        <ellipse cx="60" cy="54" rx="7" ry="5" fill="${INK}"/>
+        <ellipse cx="58" cy="52.5" rx="2" ry="1.2" fill="#FFF" opacity="0.6"/>
+        <path d="M52,61 Q60,68 68,61" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M56,64 Q60,74 64,64 Z" fill="#FB7185" stroke="${INK}" stroke-width="2"/>
+      </svg>`,
+
+      cat: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="32" ry="7" fill="#4A3222" opacity="0.14"/>
+        <path class="ch-tail" d="M84,96 Q108,88 104,64 Q102,56 96,60" fill="none" stroke="#FB923C" stroke-width="10" stroke-linecap="round"/>
+        <g class="ch-ear-l">
+          <polygon points="27,48 33,15 56,33" fill="#FB923C" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+          <polygon points="34,42 37,24 49,35" fill="#FBCFE8"/>
+        </g>
+        <g class="ch-ear-r">
+          <polygon points="93,48 87,15 64,33" fill="#FB923C" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+          <polygon points="86,42 83,24 71,35" fill="#FBCFE8"/>
+        </g>
+        <ellipse cx="60" cy="88" rx="27" ry="21" fill="#FDBA74" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="91" rx="15" ry="13" fill="#FFF7ED"/>
+        <ellipse cx="44" cy="105" rx="8" ry="5.5" fill="#FFF7ED" stroke="${INK}" stroke-width="2.6"/>
+        <ellipse cx="76" cy="105" rx="8" ry="5.5" fill="#FFF7ED" stroke="${INK}" stroke-width="2.6"/>
+        <circle cx="60" cy="52" r="31" fill="#FDBA74" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M52,24 L54,34 M60,22 L60,34 M68,24 L66,34" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+        ${makeEyes(46, 74, 50, 5.2)}
+        <ellipse cx="36" cy="58" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.55"/>
+        <ellipse cx="84" cy="58" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.55"/>
+        <polygon points="56,56 64,56 60,61" fill="#FB7185" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M51,63 Q55.5,68 60,63 Q64.5,68 69,63" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M20,54 L36,56 M20,62 L36,61 M100,54 L84,56 M100,62 L84,61" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`,
+
+      rabbit: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="111" rx="30" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-ear-l">
+          <ellipse cx="44" cy="27" rx="11" ry="24" fill="#FFFDF9" stroke="${INK}" stroke-width="3.2" transform="rotate(-11 44 27)"/>
+          <ellipse cx="44" cy="28" rx="6" ry="16" fill="#FBCFE8" transform="rotate(-11 44 28)"/>
+        </g>
+        <g class="ch-ear-r">
+          <ellipse cx="76" cy="27" rx="11" ry="24" fill="#FFFDF9" stroke="${INK}" stroke-width="3.2" transform="rotate(11 76 27)"/>
+          <ellipse cx="76" cy="28" rx="6" ry="16" fill="#FBCFE8" transform="rotate(11 76 28)"/>
+        </g>
+        <ellipse cx="60" cy="91" rx="25" ry="19" fill="#FFFDF9" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="94" rx="14" ry="11" fill="#FCE7F3"/>
+        <ellipse cx="45" cy="106" rx="8.5" ry="5.5" fill="#FFFDF9" stroke="${INK}" stroke-width="2.8"/>
+        <ellipse cx="75" cy="106" rx="8.5" ry="5.5" fill="#FFFDF9" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="60" cy="61" r="29" fill="#FFFDF9" stroke="${INK}" stroke-width="3.2"/>
+        ${makeEyes(48, 72, 57, 5)}
+        <ellipse cx="38" cy="65" rx="6" ry="3.8" fill="#F9A8D4" opacity="0.72"/>
+        <ellipse cx="82" cy="65" rx="6" ry="3.8" fill="#F9A8D4" opacity="0.72"/>
+        <ellipse cx="60" cy="63" rx="5.2" ry="3.6" fill="#F472B6" stroke="${INK}" stroke-width="1.8"/>
+        <path d="M53,69 Q60,75 67,69" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`,
+
+      bear: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="34" ry="7" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-ear-l">
+          <circle cx="31" cy="33" r="14" fill="#92400E" stroke="${INK}" stroke-width="3.2"/>
+          <circle cx="31" cy="33" r="7" fill="#FDE68A"/>
+        </g>
+        <g class="ch-ear-r">
+          <circle cx="89" cy="33" r="14" fill="#92400E" stroke="${INK}" stroke-width="3.2"/>
+          <circle cx="89" cy="33" r="7" fill="#FDE68A"/>
+        </g>
+        <ellipse cx="60" cy="87" rx="30" ry="23" fill="#A16207" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="90" rx="18" ry="14" fill="#FEF3C7"/>
+        <ellipse cx="42" cy="105" rx="9.5" ry="6" fill="#92400E" stroke="${INK}" stroke-width="2.8"/>
+        <ellipse cx="78" cy="105" rx="9.5" ry="6" fill="#92400E" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="60" cy="54" r="31" fill="#B45309" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M38,36 Q52,25 70,28" fill="none" stroke="#D97706" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+        <ellipse cx="60" cy="62" rx="17" ry="13" fill="#FDE68A"/>
+        ${makeEyes(47, 73, 49, 5)}
+        <ellipse cx="37" cy="58" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.52"/>
+        <ellipse cx="83" cy="58" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.52"/>
+        <ellipse cx="60" cy="58" rx="6.5" ry="4.5" fill="${INK}"/>
+        <path d="M53,65 Q60,71 67,65" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`,
+
+      elephant: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="34" ry="7" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-ear-l">
+          <ellipse cx="24" cy="54" rx="20" ry="26" fill="#93C5FD" stroke="${INK}" stroke-width="3.2"/>
+          <ellipse cx="25" cy="54" rx="12" ry="17" fill="#FBCFE8"/>
+        </g>
+        <g class="ch-ear-r">
+          <ellipse cx="96" cy="54" rx="20" ry="26" fill="#93C5FD" stroke="${INK}" stroke-width="3.2"/>
+          <ellipse cx="95" cy="54" rx="12" ry="17" fill="#FBCFE8"/>
+        </g>
+        <ellipse cx="60" cy="87" rx="28" ry="22" fill="#60A5FA" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="44" cy="105" rx="9" ry="6" fill="#93C5FD" stroke="${INK}" stroke-width="2.8"/>
+        <ellipse cx="76" cy="105" rx="9" ry="6" fill="#93C5FD" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="60" cy="53" r="30" fill="#93C5FD" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M40,34 Q55,24 74,28" fill="none" stroke="#DBEAFE" stroke-width="4.5" stroke-linecap="round"/>
+        ${makeEyes(47, 73, 48, 5)}
+        <ellipse cx="38" cy="59" rx="5.5" ry="3.5" fill="#F9A8D4" opacity="0.72"/>
+        <ellipse cx="82" cy="59" rx="5.5" ry="3.5" fill="#F9A8D4" opacity="0.72"/>
+        <path d="M60,57 Q58,82 76,78" fill="none" stroke="${INK}" stroke-width="17" stroke-linecap="round"/>
+        <path d="M60,57 Q58,82 76,78" fill="none" stroke="#60A5FA" stroke-width="11" stroke-linecap="round"/>
+      </svg>`,
+
+      lion: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="32" ry="7" fill="#4A3222" opacity="0.14"/>
+        <path class="ch-tail" d="M84,96 Q106,92 104,74" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+        <circle class="ch-tail" cx="104" cy="70" r="7" fill="#EA580C" stroke="${INK}" stroke-width="2.4"/>
+        <g fill="#EA580C" stroke="${INK}" stroke-width="3">
+          <circle cx="60" cy="21" r="15"/><circle cx="83" cy="29" r="15"/><circle cx="93" cy="53" r="15"/>
+          <circle cx="83" cy="76" r="15"/><circle cx="60" cy="84" r="15"/><circle cx="37" cy="76" r="15"/>
+          <circle cx="27" cy="53" r="15"/><circle cx="37" cy="29" r="15"/>
+        </g>
+        <ellipse cx="60" cy="94" rx="24" ry="16" fill="#FBBF24" stroke="${INK}" stroke-width="3.2"/>
+        <circle cx="60" cy="53" r="27" fill="#FDE047" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="60" rx="15" ry="11" fill="#FEF9C3"/>
+        ${makeEyes(48, 72, 49, 4.8)}
+        <ellipse cx="39" cy="57" rx="5" ry="3.4" fill="#FB7185" opacity="0.55"/>
+        <ellipse cx="81" cy="57" rx="5" ry="3.4" fill="#FB7185" opacity="0.55"/>
+        <polygon points="55,56 65,56 60,62" fill="#9A3412" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M52,65 Q60,71 68,65" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`,
+
+      dad: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="112" rx="34" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <path d="M26,110 C26,80 94,80 94,110 Z" fill="#3B82F6" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M50,86 L60,97 L70,86" fill="#FFFFFF" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="27" cy="54" r="7.5" fill="#FED7AA" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="93" cy="54" r="7.5" fill="#FED7AA" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="60" cy="54" r="30" fill="#FED7AA" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M29,48 C29,18 91,18 91,48 C82,36 42,36 29,48 Z" fill="#334155" stroke="${INK}" stroke-width="3"/>
+        <circle cx="47" cy="53" r="9.5" fill="#FFFFFF" fill-opacity="0.45" stroke="${INK}" stroke-width="3"/>
+        <circle cx="73" cy="53" r="9.5" fill="#FFFFFF" fill-opacity="0.45" stroke="${INK}" stroke-width="3"/>
+        <line x1="56.5" y1="53" x2="63.5" y2="53" stroke="${INK}" stroke-width="3"/>
+        ${makeEyes(47, 73, 53, 4)}
+        <ellipse cx="37" cy="64" rx="5.5" ry="3.4" fill="#FB7185" opacity="0.5"/>
+        <ellipse cx="83" cy="64" rx="5.5" ry="3.4" fill="#FB7185" opacity="0.5"/>
+        <path d="M50,68 Q60,76 70,68" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`,
+
+      mom: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="112" rx="34" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <ellipse cx="60" cy="56" rx="39" ry="38" fill="#78350F" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M26,110 C26,80 94,80 94,110 Z" fill="#F472B6" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="60" cy="55" r="28" fill="#FED7AA" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M31,48 C36,22 84,22 89,48 C78,36 42,36 31,48 Z" fill="#78350F" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="84" cy="30" r="6" fill="#FACC15" stroke="${INK}" stroke-width="2.2"/>
+        ${makeEyes(48, 72, 54, 4.6)}
+        <ellipse cx="39" cy="63" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.62"/>
+        <ellipse cx="81" cy="63" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.62"/>
+        <path d="M51,67 Q60,75 69,67" fill="none" stroke="#BE185D" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`,
+
+      car: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="108" rx="44" ry="7" fill="#4A3222" opacity="0.16"/>
+        <path d="M22,66 L34,36 Q38,30 48,30 L72,30 Q82,30 86,36 L98,66 Z" fill="#EF4444" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+        <path d="M37,61 L44,40 L76,40 L83,61 Z" fill="#BAE6FD" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>
+        ${makeEyes(50, 70, 51, 4.2)}
+        <rect x="12" y="61" width="96" height="31" rx="15" fill="#F87171" stroke="${INK}" stroke-width="3.4"/>
+        <path d="M26,68 H94" stroke="#FCA5A5" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="25" cy="77" r="6" fill="#FEF08A" stroke="${INK}" stroke-width="2.4"/>
+        <circle cx="95" cy="77" r="6" fill="#FEF08A" stroke="${INK}" stroke-width="2.4"/>
+        <path d="M52,79 Q60,85 68,79" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="35" cy="92" r="14" fill="#334155" stroke="${INK}" stroke-width="3.2"/><circle cx="35" cy="92" r="6" fill="#F1F5F9"/>
+        <circle cx="85" cy="92" r="14" fill="#334155" stroke="${INK}" stroke-width="3.2"/><circle cx="85" cy="92" r="6" fill="#F1F5F9"/>
+      </svg>`,
+
+      trex: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="112" rx="34" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <path class="ch-tail" d="M20,86 Q34,74 48,84" fill="none" stroke="${INK}" stroke-width="19" stroke-linecap="round"/>
+        <path class="ch-tail" d="M20,86 Q34,74 48,84" fill="none" stroke="#16A34A" stroke-width="13" stroke-linecap="round"/>
+        <polygon points="44,30 34,37 44,44" fill="#FACC15" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="41,50 31,57 42,64" fill="#FACC15" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="60" cy="82" rx="26" ry="25" fill="#22C55E" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="68" cy="84" rx="14" ry="17" fill="#DCFCE7"/>
+        <rect x="46" y="97" width="12" height="14" rx="5" fill="#16A34A" stroke="${INK}" stroke-width="2.8"/>
+        <rect x="65" y="97" width="12" height="14" rx="5" fill="#16A34A" stroke="${INK}" stroke-width="2.8"/>
+        <rect x="43" y="22" width="54" height="38" rx="18" fill="#4ADE80" stroke="${INK}" stroke-width="3.2"/>
+        ${makeEyes(62, 82, 37, 4.6)}
+        <ellipse cx="55" cy="46" rx="5" ry="3.2" fill="#FB7185" opacity="0.5"/>
+        <path d="M62,49 Q76,56 91,47" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+
+      bronto: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="111" rx="36" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <path class="ch-tail" d="M16,92 Q32,88 45,84" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/>
+        <path class="ch-tail" d="M16,92 Q32,88 45,84" fill="none" stroke="#0EA5E9" stroke-width="10" stroke-linecap="round"/>
+        <ellipse cx="60" cy="84" rx="29" ry="20" fill="#38BDF8" stroke="${INK}" stroke-width="3.2"/>
+        <path d="M74,74 Q82,46 76,28" fill="none" stroke="${INK}" stroke-width="23" stroke-linecap="round"/>
+        <path d="M74,74 Q82,46 76,28" fill="none" stroke="#38BDF8" stroke-width="16" stroke-linecap="round"/>
+        <ellipse cx="83" cy="27" rx="19" ry="14" fill="#7DD3FC" stroke="${INK}" stroke-width="3.2"/>
+        ${makeEyes(76, 91, 25, 3.8)}
+        <path d="M78,33 Q85,37 92,32" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="52" cy="79" r="5" fill="#0284C7" opacity="0.45"/>
+        <circle cx="66" cy="85" r="4" fill="#0284C7" opacity="0.45"/>
+        <rect x="42" y="94" width="12" height="16" rx="5" fill="#0284C7" stroke="${INK}" stroke-width="2.8"/>
+        <rect x="66" y="94" width="12" height="16" rx="5" fill="#0284C7" stroke="${INK}" stroke-width="2.8"/>
+      </svg>`,
+
+      tricera: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="111" rx="36" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <ellipse cx="50" cy="81" rx="30" ry="22" fill="#F97316" stroke="${INK}" stroke-width="3.2"/>
+        <circle cx="71" cy="54" r="24" fill="#EA580C" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="82" cy="64" rx="22" ry="18" fill="#FB923C" stroke="${INK}" stroke-width="3.2"/>
+        <polygon points="72,46 84,30 81,49" fill="#FEF9C3" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="94,54 109,45 99,62" fill="#FEF9C3" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+        ${makeEyes(74, 91, 60, 4)}
+        <path d="M77,70 Q84,75 92,70" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="33" y="93" width="12" height="16" rx="5" fill="#EA580C" stroke="${INK}" stroke-width="2.8"/>
+        <rect x="60" y="93" width="12" height="16" rx="5" fill="#EA580C" stroke="${INK}" stroke-width="2.8"/>
+      </svg>`,
+
+      ptero: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="108" rx="26" ry="5.5" fill="#4A3222" opacity="0.12"/>
+        <g class="ch-wing-l"><path d="M56,56 L10,28 Q16,66 48,72 Z" fill="#A855F7" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/></g>
+        <g class="ch-wing-r"><path d="M64,56 L110,28 Q104,66 72,72 Z" fill="#A855F7" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/></g>
+        <polygon points="60,22 49,47 71,47" fill="#9333EA" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="60" cy="65" rx="19" ry="23" fill="#C084FC" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="60" cy="70" rx="11" ry="13" fill="#F3E8FF"/>
+        ${makeEyes(53, 67, 55, 4.2)}
+        <polygon points="52,63 68,63 60,77" fill="#FACC15" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+      </svg>`,
+
+      dinoegg: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="111" rx="30" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <ellipse cx="60" cy="64" rx="34" ry="43" fill="#FEF3C7" stroke="${INK}" stroke-width="3.4"/>
+        <circle cx="44" cy="48" r="8" fill="#4ADE80"/>
+        <circle cx="76" cy="58" r="10" fill="#60A5FA"/>
+        <circle cx="48" cy="84" r="7" fill="#FB7185"/>
+        <path d="M30,57 L45,65 L56,53 L69,66 L89,55" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        ${makeEyes(50, 70, 75, 4)}
+        <path d="M55,83 Q60,87 65,83" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+
+      pig: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="32" ry="7" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-ear-l"><ellipse cx="31" cy="33" rx="12" ry="15" fill="#F472B6" stroke="${INK}" stroke-width="3.2" transform="rotate(-24 31 33)"/></g>
+        <g class="ch-ear-r"><ellipse cx="89" cy="33" rx="12" ry="15" fill="#F472B6" stroke="${INK}" stroke-width="3.2" transform="rotate(24 89 33)"/></g>
+        <ellipse cx="60" cy="88" rx="28" ry="21" fill="#F9A8D4" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="44" cy="105" rx="8.5" ry="5.5" fill="#F472B6" stroke="${INK}" stroke-width="2.8"/>
+        <ellipse cx="76" cy="105" rx="8.5" ry="5.5" fill="#F472B6" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="60" cy="54" r="31" fill="#FBCFE8" stroke="${INK}" stroke-width="3.2"/>
+        ${makeEyes(46, 74, 48, 5)}
+        <ellipse cx="36" cy="58" rx="5.5" ry="3.6" fill="#F472B6" opacity="0.6"/>
+        <ellipse cx="84" cy="58" rx="5.5" ry="3.6" fill="#F472B6" opacity="0.6"/>
+        <ellipse cx="60" cy="60" rx="14" ry="10" fill="#F472B6" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="55" cy="60" r="2.8" fill="${INK}"/><circle cx="65" cy="60" r="2.8" fill="${INK}"/>
+      </svg>`,
+
+      cow: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="34" ry="7" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-ear-l"><ellipse cx="25" cy="41" rx="14" ry="8" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2"/></g>
+        <g class="ch-ear-r"><ellipse cx="95" cy="41" rx="14" ry="8" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2"/></g>
+        <path d="M40,26 Q37,13 48,17" fill="none" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+        <path d="M80,26 Q83,13 72,17" fill="none" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="60" cy="89" rx="28" ry="20" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2"/>
+        <circle cx="60" cy="54" r="30" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2"/>
+        <circle cx="43" cy="36" r="10" fill="#334155"/>
+        <circle cx="77" cy="85" r="9" fill="#334155"/>
+        ${makeEyes(46, 74, 49, 4.8)}
+        <ellipse cx="60" cy="66" rx="20" ry="13" fill="#FBCFE8" stroke="${INK}" stroke-width="2.8"/>
+        <circle cx="53" cy="64" r="2.8" fill="${INK}"/><circle cx="67" cy="64" r="2.8" fill="${INK}"/>
+      </svg>`,
+
+      sheep: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="32" ry="7" fill="#4A3222" opacity="0.14"/>
+        <rect x="44" y="92" width="10" height="16" rx="5" fill="#78350F" stroke="${INK}" stroke-width="2.6"/>
+        <rect x="66" y="92" width="10" height="16" rx="5" fill="#78350F" stroke="${INK}" stroke-width="2.6"/>
+        <g fill="#FFFDF9" stroke="${INK}" stroke-width="3.2">
+          <circle cx="60" cy="30" r="16"/><circle cx="83" cy="42" r="16"/><circle cx="84" cy="69" r="16"/>
+          <circle cx="60" cy="83" r="18"/><circle cx="36" cy="69" r="16"/><circle cx="37" cy="42" r="16"/>
+        </g>
+        <ellipse cx="60" cy="58" rx="22" ry="23" fill="#FED7AA" stroke="${INK}" stroke-width="3"/>
+        <circle cx="55" cy="36" r="8" fill="#FFFDF9"/><circle cx="66" cy="36" r="8" fill="#FFFDF9"/>
+        ${makeEyes(51, 69, 55, 4.4)}
+        <ellipse cx="44" cy="63" rx="4.8" ry="3.2" fill="#FB7185" opacity="0.55"/>
+        <ellipse cx="76" cy="63" rx="4.8" ry="3.2" fill="#FB7185" opacity="0.55"/>
+        <path d="M55,66 Q60,72 65,66" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`,
+
+      chick: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="109" rx="30" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <g class="ch-wing-l"><ellipse cx="25" cy="68" rx="14" ry="10" fill="#FACC15" stroke="${INK}" stroke-width="3" transform="rotate(-18 25 68)"/></g>
+        <g class="ch-wing-r"><ellipse cx="95" cy="68" rx="14" ry="10" fill="#FACC15" stroke="${INK}" stroke-width="3" transform="rotate(18 95 68)"/></g>
+        <path d="M54,28 Q60,13 66,28" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="60" cy="64" r="34" fill="#FDE047" stroke="${INK}" stroke-width="3.2"/>
+        <ellipse cx="48" cy="102" rx="8" ry="4.5" fill="#F97316" stroke="${INK}" stroke-width="2.6"/>
+        <ellipse cx="72" cy="102" rx="8" ry="4.5" fill="#F97316" stroke="${INK}" stroke-width="2.6"/>
+        ${makeEyes(48, 72, 58, 5)}
+        <ellipse cx="38" cy="66" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.62"/>
+        <ellipse cx="82" cy="66" rx="5.5" ry="3.6" fill="#FB7185" opacity="0.62"/>
+        <polygon points="53,66 67,66 60,76" fill="#F97316" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>`,
+
+      duck: `<svg class="char-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="110" rx="34" ry="6.5" fill="#4A3222" opacity="0.14"/>
+        <ellipse cx="60" cy="84" rx="31" ry="22" fill="#FEF08A" stroke="${INK}" stroke-width="3.2"/>
+        <g class="ch-wing-l"><ellipse cx="34" cy="82" rx="11" ry="15" fill="#FDE047" stroke="${INK}" stroke-width="2.8" transform="rotate(14 34 82)"/></g>
+        <g class="ch-wing-r"><ellipse cx="86" cy="82" rx="11" ry="15" fill="#FDE047" stroke="${INK}" stroke-width="2.8" transform="rotate(-14 86 82)"/></g>
+        <circle cx="60" cy="48" r="26" fill="#FEF08A" stroke="${INK}" stroke-width="3.2"/>
+        ${makeEyes(50, 70, 44, 4.6)}
+        <ellipse cx="41" cy="52" rx="5" ry="3.4" fill="#FB7185" opacity="0.6"/>
+        <ellipse cx="79" cy="52" rx="5" ry="3.4" fill="#FB7185" opacity="0.6"/>
+        <ellipse cx="60" cy="56" rx="15" ry="7" fill="#FB923C" stroke="${INK}" stroke-width="2.6"/>
+      </svg>`
+    };
+
+    const ALL_COLLECTIBLES = [
+      { id: 'dog', name: '狗仔' }, { id: 'cat', name: '貓仔' }, { id: 'rabbit', name: '兔仔' },
+      { id: 'bear', name: '熊仔' }, { id: 'elephant', name: '大象' }, { id: 'lion', name: '獅子' },
+      { id: 'dad', name: '爸爸' }, { id: 'mom', name: '媽媽' }, { id: 'car', name: '車仔' },
+      { id: 'trex', name: '暴龍' }, { id: 'bronto', name: '長頸龍' }, { id: 'tricera', name: '三角龍' },
+      { id: 'ptero', name: '翼龍' }, { id: 'dinoegg', name: '恐龍蛋' }, { id: 'pig', name: '小豬' },
+      { id: 'cow', name: '乳牛' }, { id: 'sheep', name: '綿羊' }, { id: 'chick', name: '雞仔' }
+    ];
+
+    const SVG_TREATS = {
+      apple: {
+        name: '蘋果',
+        svg: `<svg class="char-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50,24 Q52,12 60,12" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="64" cy="20" rx="12" ry="6" fill="#22C55E" stroke="${INK}" stroke-width="2.5" transform="rotate(-20 64 20)"/>
+          <path d="M50,28 C26,20 14,44 22,68 C28,86 44,90 50,84 C56,90 72,86 78,68 C86,44 74,20 50,28 Z" fill="#EF4444" stroke="${INK}" stroke-width="3.4"/>
+          <ellipse cx="34" cy="46" rx="5" ry="10" fill="#FCA5A5" opacity="0.78" transform="rotate(-15 34 46)"/>
+        </svg>`
+      },
+      carrot: {
+        name: '紅蘿蔔',
+        svg: `<svg class="char-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M68,26 L84,12 M72,30 L90,26 M64,22 L70,8" stroke="#22C55E" stroke-width="7" stroke-linecap="round"/>
+          <path d="M68,28 C76,36 42,78 20,86 C16,88 12,84 14,80 C22,58 60,20 68,28 Z" fill="#F97316" stroke="${INK}" stroke-width="3.2"/>
+          <line x1="48" y1="42" x2="56" y2="50" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+          <line x1="34" y1="58" x2="42" y2="66" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+        </svg>`
+      },
+      cookie: {
+        name: '曲奇餅',
+        svg: `<svg class="char-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="35" fill="#F59E0B" stroke="${INK}" stroke-width="3.4"/>
+          <circle cx="36" cy="38" r="5" fill="#78350F"/><circle cx="62" cy="34" r="5" fill="#78350F"/>
+          <circle cx="48" cy="54" r="5.5" fill="#78350F"/><circle cx="66" cy="60" r="4.5" fill="#78350F"/>
+          <circle cx="34" cy="64" r="4.5" fill="#78350F"/>
+        </svg>`
+      },
+      leaf: {
+        name: '新鮮樹葉',
+        svg: `<svg class="char-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18,82 C18,36 48,16 84,18 C84,54 64,84 18,82 Z" fill="#22C55E" stroke="${INK}" stroke-width="3.4"/>
+          <path d="M18,82 L76,26" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M40,60 L38,44 M54,48 L66,50" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+        </svg>`
+      }
+    };
+
+    const SVG_BRUSH = `<svg class="char-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path d="M76,14 C82,20 52,58 44,64 L36,56 C42,48 70,8 76,14 Z" fill="#F59E0B" stroke="${INK}" stroke-width="3.4"/>
+      <rect x="33" y="54" width="14" height="10" rx="2" fill="#CBD5E1" stroke="${INK}" stroke-width="2.8" transform="rotate(45 40 59)"/>
+      <path d="M35,65 C22,66 14,76 14,88 C28,88 38,80 39,69 Z" fill="#EC4899" stroke="${INK}" stroke-width="3.2"/>
+      <circle cx="24" cy="79" r="3" fill="#FEF08A"/>
+    </svg>`;
+
+    const SVG_PEEK_COVERS = {
+      forest: `<svg viewBox="0 0 120 74" class="w-full h-full drop-shadow-md">
+        <path d="M10,68 C4,44 18,22 38,28 C46,10 74,10 82,28 C102,22 116,44 110,68 Z" fill="#22C55E" stroke="${INK}" stroke-width="3.4"/>
+        <circle cx="34" cy="46" r="5" fill="#FEF08A"/><circle cx="84" cy="44" r="5" fill="#FBCFE8"/><circle cx="60" cy="36" r="5" fill="#FFFFFF"/>
+      </svg>`,
+      home: `<svg viewBox="0 0 120 74" class="w-full h-full drop-shadow-md">
+        <rect x="10" y="16" width="100" height="52" rx="22" fill="#FB7185" stroke="${INK}" stroke-width="3.4"/>
+        <path d="M26,42 H94" stroke="#FEF08A" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="60" cy="42" r="6" fill="#FFFFFF" stroke="${INK}" stroke-width="2.4"/>
+      </svg>`,
+      dino: `<svg viewBox="0 0 120 74" class="w-full h-full drop-shadow-md">
+        <path d="M8,68 Q18,16 60,18 Q102,16 112,68 Z" fill="#A78BFA" stroke="${INK}" stroke-width="3.4"/>
+        <ellipse cx="42" cy="44" rx="10" ry="6" fill="#DDD6FE"/><ellipse cx="80" cy="52" rx="12" ry="6" fill="#C4B5FD"/>
+      </svg>`,
+      farm: `<svg viewBox="0 0 120 74" class="w-full h-full drop-shadow-md">
+        <path d="M10,68 Q22,14 60,16 Q98,14 110,68 Z" fill="#FACC15" stroke="${INK}" stroke-width="3.4"/>
+        <path d="M28,44 Q60,34 92,44 M22,58 Q60,48 98,58" fill="none" stroke="#CA8A04" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>`
+    };
+
+    const SVG_CONTAINERS = {
+      tent: {
+        name: '帳篷',
+        back: `<svg viewBox="0 0 220 200" class="w-full h-full"><polygon points="110,16 14,184 206,184" fill="#F97316" stroke="${INK}" stroke-width="5"/><polygon points="110,56 54,184 166,184" fill="#431407"/></svg>`,
+        front: `<svg viewBox="0 0 220 200" class="w-full h-full"><path d="M110,16 L14,184 L54,184 L110,56 Z" fill="#FB923C" stroke="${INK}" stroke-width="4.5"/><path d="M110,16 L206,184 L166,184 L110,56 Z" fill="#F97316" stroke="${INK}" stroke-width="4.5"/><line x1="12" y1="184" x2="208" y2="184" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></svg>`
+      },
+      box: {
+        name: '紙箱',
+        back: `<svg viewBox="0 0 220 200" class="w-full h-full"><polygon points="32,84 188,84 206,56 14,56" fill="#D97706" stroke="${INK}" stroke-width="4.5"/><rect x="32" y="84" width="156" height="98" fill="#78350F"/></svg>`,
+        front: `<svg viewBox="0 0 220 200" class="w-full h-full"><rect x="32" y="106" width="156" height="78" rx="8" fill="#F59E0B" stroke="${INK}" stroke-width="5"/><polygon points="32,106 8,86 38,84" fill="#FBBF24" stroke="${INK}" stroke-width="4"/><polygon points="188,106 212,86 182,84" fill="#FBBF24" stroke="${INK}" stroke-width="4"/></svg>`
+      },
+      nest: {
+        name: '恐龍巢',
+        back: `<svg viewBox="0 0 220 200" class="w-full h-full"><ellipse cx="110" cy="134" rx="88" ry="44" fill="#78350F" stroke="${INK}" stroke-width="5"/></svg>`,
+        front: `<svg viewBox="0 0 220 200" class="w-full h-full"><path d="M22,134 C22,184 198,184 198,134 C166,154 54,154 22,134 Z" fill="#B45309" stroke="${INK}" stroke-width="5"/><path d="M40,152 Q110,174 180,152" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/></svg>`
+      },
+      barn: {
+        name: '穀倉',
+        back: `<svg viewBox="0 0 220 200" class="w-full h-full"><polygon points="110,18 22,82 22,184 198,184 198,82" fill="#DC2626" stroke="${INK}" stroke-width="5"/><rect x="54" y="88" width="112" height="96" fill="#450A0A"/></svg>`,
+        front: `<svg viewBox="0 0 220 200" class="w-full h-full"><path d="M110,18 L22,82 L22,184 L54,184 L54,88 L166,88 L166,184 L198,184 L198,82 Z" fill="#EF4444" stroke="${INK}" stroke-width="5"/><path d="M14,86 L110,16 L206,86" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/></svg>`
+      }
+    };
+
+    function getEggSvg(cracks) {
+      let crackLines = '';
+      if (cracks >= 1) {
+        crackLines += `<path d="M38,68 L52,78 L62,64 L74,76" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      if (cracks >= 2) {
+        crackLines += `<path d="M74,76 L86,62 L94,72 M52,78 L46,94 L60,104" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62,64 L66,48" fill="none" stroke="#FACC15" stroke-width="3.5" stroke-linecap="round"/>`;
+      }
+      return `<svg viewBox="0 0 130 150" class="w-36 h-40 drop-shadow-xl">
+        <ellipse cx="65" cy="140" rx="38" ry="8" fill="#4A3222" opacity="0.16"/>
+        <ellipse cx="65" cy="78" rx="46" ry="58" fill="#FEF08A" stroke="${INK}" stroke-width="4.5"/>
+        <path d="M22,64 Q65,48 108,64" fill="none" stroke="#F472B6" stroke-width="11" stroke-linecap="round" opacity="0.85"/>
+        <path d="M24,96 Q65,112 106,96" fill="none" stroke="#38BDF8" stroke-width="11" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="48" cy="42" r="7" fill="#A855F7" opacity="0.8"/>
+        <circle cx="84" cy="40" r="6" fill="#4ADE80" opacity="0.85"/>
+        <circle cx="66" cy="80" r="7" fill="#FB923C" opacity="0.85"/>
+        <ellipse cx="44" cy="54" rx="7" ry="15" fill="#FFFFFF" opacity="0.55" transform="rotate(-18 44 54)"/>
+        ${crackLines}
+      </svg>`;
+    }
+
+    /* =====================================================================
+       2. 4 COLORFUL STORYBOOK THEMES
+       ===================================================================== */
+    const THEMES = {
+      forest: {
+        id: 'forest', name: '動物森林', icon: '🌳',
+        cardGradient: 'from-emerald-400 to-green-500', border: 'border-emerald-200',
+        previewChar: 'rabbit', treat: 'carrot', container: 'tent',
+        chars: [
+          { id: 'dog', name: '狗仔' }, { id: 'cat', name: '貓仔' }, { id: 'rabbit', name: '兔仔' },
+          { id: 'bear', name: '熊仔' }, { id: 'elephant', name: '大象' }, { id: 'lion', name: '獅子' }
+        ],
+        scenerySvg: `<svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs><linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="52%" stop-color="#BBF7D0"/><stop offset="100%" stop-color="#4ADE80"/></linearGradient></defs>
+          <rect width="800" height="900" fill="url(#gF)"/>
+          <circle cx="700" cy="110" r="54" fill="#FEF08A"/>
+          <g class="anim-cloud" opacity="0.9"><ellipse cx="160" cy="120" rx="64" ry="26" fill="#FFF"/><ellipse cx="520" cy="170" rx="52" ry="22" fill="#FFF"/></g>
+          <path d="M0,690 Q240,610 460,690 T800,660 L800,900 L0,900 Z" fill="#86EFAC"/>
+          <path d="M0,780 Q280,720 560,790 T800,760 L800,900 L0,900 Z" fill="#22C55E"/>
+          <rect x="44" y="650" width="22" height="80" fill="#92400E"/><circle cx="55" cy="630" r="46" fill="#16A34A"/>
+          <rect x="720" y="630" width="22" height="90" fill="#92400E"/><circle cx="731" cy="610" r="50" fill="#15803D"/>
+        </svg>`
+      },
+      home: {
+        id: 'home', name: '溫馨屋企', icon: '🏠',
+        cardGradient: 'from-amber-400 to-orange-500', border: 'border-amber-200',
+        previewChar: 'dad', treat: 'cookie', container: 'box',
+        chars: [
+          { id: 'dad', name: '爸爸', isPerson: true }, { id: 'mom', name: '媽媽', isPerson: true },
+          { id: 'dog', name: '狗仔' }, { id: 'cat', name: '貓仔' },
+          { id: 'bear', name: '熊仔' }, { id: 'car', name: '車仔', noFeed: true }
+        ],
+        scenerySvg: `<svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs><linearGradient id="gH" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FEF3C7"/><stop offset="68%" stop-color="#FFEDD5"/><stop offset="100%" stop-color="#FED7AA"/></linearGradient></defs>
+          <rect width="800" height="900" fill="url(#gH)"/>
+          <rect x="520" y="130" width="180" height="150" rx="18" fill="#BAE6FD" stroke="#FFFFFF" stroke-width="10"/>
+          <line x1="610" y1="130" x2="610" y2="280" stroke="#FFFFFF" stroke-width="8"/>
+          <line x1="520" y1="205" x2="700" y2="205" stroke="#FFFFFF" stroke-width="8"/>
+          <rect x="0" y="720" width="800" height="180" fill="#FDBA74"/>
+          <ellipse cx="400" cy="810" rx="280" ry="52" fill="#FB7185" opacity="0.28"/>
+        </svg>`
+      },
+      dino: {
+        id: 'dino', name: '恐龍樂園', icon: '🦕',
+        cardGradient: 'from-violet-400 to-fuchsia-500', border: 'border-violet-200',
+        previewChar: 'trex', treat: 'leaf', container: 'nest',
+        chars: [
+          { id: 'trex', name: '暴龍' }, { id: 'bronto', name: '長頸龍' },
+          { id: 'tricera', name: '三角龍' }, { id: 'ptero', name: '翼龍' },
+          { id: 'dinoegg', name: '恐龍蛋', noFeed: true }
+        ],
+        scenerySvg: `<svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs><linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#DDD6FE"/><stop offset="55%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#A3E635"/></linearGradient></defs>
+          <rect width="800" height="900" fill="url(#gD)"/>
+          <polygon points="560,680 680,440 800,680" fill="#A78BFA" opacity="0.65"/>
+          <polygon points="650,500 680,440 710,500" fill="#FB923C"/>
+          <g class="anim-cloud" opacity="0.85"><ellipse cx="200" cy="140" rx="68" ry="26" fill="#FFF"/></g>
+          <path d="M0,710 Q240,650 500,720 T800,690 L800,900 L0,900 Z" fill="#BEF264"/>
+          <path d="M0,790 Q280,750 560,810 T800,780 L800,900 L0,900 Z" fill="#65A30D"/>
+        </svg>`
+      },
+      farm: {
+        id: 'farm', name: '開心農場', icon: '🚜',
+        cardGradient: 'from-rose-400 to-pink-500', border: 'border-rose-200',
+        previewChar: 'pig', treat: 'apple', container: 'barn',
+        chars: [
+          { id: 'pig', name: '小豬' }, { id: 'cow', name: '乳牛' },
+          { id: 'sheep', name: '綿羊' }, { id: 'chick', name: '雞仔' }, { id: 'duck', name: '鴨仔' }
+        ],
+        scenerySvg: `<svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs><linearGradient id="gM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93C5FD"/><stop offset="56%" stop-color="#FEF9C3"/><stop offset="100%" stop-color="#86EFAC"/></linearGradient></defs>
+          <rect width="800" height="900" fill="url(#gM)"/>
+          <circle cx="120" cy="120" r="52" fill="#FDE047"/>
+          <g class="anim-cloud" opacity="0.9"><ellipse cx="560" cy="130" rx="62" ry="25" fill="#FFF"/></g>
+          <path d="M0,700 Q260,630 520,700 T800,680 L800,900 L0,900 Z" fill="#FDE047" opacity="0.5"/>
+          <path d="M0,750 Q260,700 540,765 T800,740 L800,900 L0,900 Z" fill="#4ADE80"/>
+        </svg>`
+      }
+    };
+
+    const GAME_MODES = [
+      { id: 'mixed', icon: '🎲', label: '大冒險' },
+      { id: 'paint', icon: '🎨', label: '油顏色' },
+      { id: 'peekaboo', icon: '🙈', label: '捉迷藏' },
+      { id: 'find', icon: '🔍', label: '搵一搵' },
+      { id: 'hop', icon: '🦘', label: '跳跳樂' },
+      { id: 'feed', icon: '🍎', label: '開餐啦' },
+      { id: 'bubble', icon: '🫧', label: '篤泡泡' }
+    ];
+
+    const DIR_META = {
+      up:      { label: '上面', icon: '⬆️', color: 'text-rose-600 bg-rose-100' },
+      down:    { label: '下面', icon: '⬇️', color: 'text-sky-600 bg-sky-100' },
+      left:    { label: '左邊', icon: '⬅️', color: 'text-orange-600 bg-orange-100' },
+      right:   { label: '右邊', icon: '➡️', color: 'text-emerald-600 bg-emerald-100' },
+      inside:  { label: '入面', icon: '📥', color: 'text-violet-600 bg-violet-100' },
+      outside: { label: '出面', icon: '📤', color: 'text-amber-700 bg-amber-100' },
+      middle:  { label: '中間', icon: '↔️', color: 'text-fuchsia-700 bg-fuchsia-100' },
+      beside:  { label: '隔離', icon: '🤝', color: 'text-teal-700 bg-teal-100' },
+      front:   { label: '前面', icon: '👇', color: 'text-indigo-700 bg-indigo-100' },
+      back:    { label: '後面', icon: '👀', color: 'text-purple-700 bg-purple-100' }
+    };
+
+    /* =====================================================================
+       3. SETTINGS & STICKER ALBUM STATE
+       ===================================================================== */
+    const DEFAULT_SETTINGS = {
+      gameMode: 'mixed',
+      directionFilter: 'all',
+      difficulty: 'easy',
+      questionsPerRound: 5,
+      drawingReward: true,
+      drawingMinutes: 3,
+      voiceSource: 'auto', // 'auto' | 'parent_only' | 'system' | 'off'
+      voiceTone: 'natural',
+      preferredVoiceURI: ''
+    };
+
+    let settings = (() => {
+      try {
+        const raw = localStorage.getItem('spatial_adv_v7_settings');
+        const m = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+        if (!GAME_MODES.some(g => g.id === m.gameMode)) m.gameMode = 'mixed';
+        if (!['all', 'ud', 'lr', 'io', 'mb', 'fb'].includes(m.directionFilter)) m.directionFilter = 'all';
+        if (!['easy', 'hard'].includes(m.difficulty)) m.difficulty = 'easy';
+        m.questionsPerRound = [3, 5, 8, 10].includes(Number(m.questionsPerRound)) ? Number(m.questionsPerRound) : 5;
+        m.drawingMinutes = [0, 1, 3, 5].includes(Number(m.drawingMinutes)) ? Number(m.drawingMinutes) : 3;
+        if (!['auto', 'parent_only', 'system', 'off'].includes(m.voiceSource)) m.voiceSource = 'auto';
+        if (!['natural', 'slow', 'gentle'].includes(m.voiceTone)) m.voiceTone = 'natural';
+        if (typeof m.preferredVoiceURI !== 'string') m.preferredVoiceURI = '';
+        m.drawingReward = Boolean(m.drawingReward);
+        return m;
+      } catch (e) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    })();
+
+    let unlockedStickers = (() => {
+      try {
+        const raw = localStorage.getItem('spatial_adv_v7_stickers');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(id => SVG_CHARS[id]) : [];
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    function saveSettings() {
+      try { localStorage.setItem('spatial_adv_v7_settings', JSON.stringify(settings)); } catch (e) {}
+      updateHomeSummary();
+      renderHomeModePills();
+      syncQuickVoiceButton();
+    }
+
+    function saveUnlockedStickers() {
+      try { localStorage.setItem('spatial_adv_v7_stickers', JSON.stringify(unlockedStickers)); } catch (e) {}
+      updateStickerCountBadge();
+    }
+
+    function updateStickerCountBadge() {
+      const el = document.getElementById('home-sticker-count');
+      if (el) el.textContent = `${unlockedStickers.length}/${ALL_COLLECTIBLES.length}`;
+    }
+
+    /* =====================================================================
+       4. PARENT PRAISE & ENCOURAGEMENT STUDIO (IndexedDB + Audio File Import)
+       System TTS always reads full-context prompts; parent recordings are
+       exclusively for warm praise, encouragement, hints & round celebration.
+       ===================================================================== */
+    const STUDIO_ITEMS = [
+      { group: '⭐ 答啱稱讚 & 過關慶祝', key: 'praise_1', label: '答啱稱讚 1', sample: '「好叻呀！你答啱咗啦！」' },
+      { group: '⭐ 答啱稱讚 & 過關慶祝', key: 'praise_2', label: '答啱稱讚 2', sample: '「嘩！你好犀利呀，好棒呀！」' },
+      { group: '⭐ 答啱稱讚 & 過關慶祝', key: 'round_win', label: '儲齊星星慶祝', sample: '「好叻呀！儲齊星星啦，一齊拍驚喜蛋啦！」' },
+      { group: '💛 答錯鼓勵 & 溫柔提示', key: 'wrong_1', label: '第 1 次答錯鼓勵', sample: '「唔緊要呀，我哋再睇清楚試多次啦！」' },
+      { group: '💛 答錯鼓勵 & 溫柔提示', key: 'wrong_2', label: '第 2 次發光提示', sample: '「睇吓發光嗰度，試吓撳嗰度呀！」' }
+    ];
+
+    const voiceRecordings = {}; // key -> Blob
+    let voiceDb = null;
+    let activeMediaRecorder = null;
+    let activeMediaStream = null;
+    let recordingKey = null;
+    let recordingTimer = null;
+    let recordingSeconds = 0;
+    let recordedChunks = [];
+    let pendingImportKey = null;
+
+    function initVoiceDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(); return; }
+        try {
+          const req = indexedDB.open('SpatialAdvParentVoiceDB', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('clips')) {
+              db.createObjectStore('clips');
+            }
+          };
+          req.onsuccess = (e) => {
+            voiceDb = e.target.result;
+            const tx = voiceDb.transaction('clips', 'readonly');
+            const store = tx.objectStore('clips');
+            const cursorReq = store.openCursor();
+            cursorReq.onsuccess = (ev) => {
+              const cursor = ev.target.result;
+              if (cursor) {
+                voiceRecordings[cursor.key] = cursor.value;
+                cursor.continue();
+              } else {
+                updateRecSummaryText();
+                resolve();
+              }
+            };
+            cursorReq.onerror = () => resolve();
+          };
+          req.onerror = () => resolve();
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    function saveRecordingToDB(key, blob) {
+      voiceRecordings[key] = blob;
+      updateRecSummaryText();
+      if (!voiceDb) return;
+      try {
+        const tx = voiceDb.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put(blob, key);
+      } catch (e) {}
+    }
+
+    function deleteRecordingFromDB(key) {
+      delete voiceRecordings[key];
+      updateRecSummaryText();
+      if (voiceDb) {
+        try {
+          const tx = voiceDb.transaction('clips', 'readwrite');
+          tx.objectStore('clips').delete(key);
+        } catch (e) {}
+      }
+      renderVoiceStudioList();
+    }
+
+    function updateRecSummaryText() {
+      const n = STUDIO_ITEMS.filter(it => Boolean(voiceRecordings[it.key])).length;
+      const el = document.getElementById('settings-rec-summary');
+      if (el) el.textContent = n > 0 ? `已錄製 ${n}/${STUDIO_ITEMS.length} 句爸媽稱讚鼓勵，答題時優先播！` : '系統讀題目情景，答啱答錯可錄低自己把聲';
+      const cnt = document.getElementById('studio-count');
+      if (cnt) cnt.textContent = `已錄製：${n} / ${STUDIO_ITEMS.length} 句`;
+    }
+
+    function showStudioAlert(msg) {
+      const el = document.getElementById('studio-alert');
+      if (!el) return;
+      if (!msg) { el.classList.add('is-hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('is-hidden');
+    }
+
+    function openVoiceStudio() {
+      unlockAudio();
+      stopAllSpeech();
+      showStudioAlert('');
+      renderVoiceStudioList();
+      document.getElementById('modal-studio').classList.remove('is-hidden');
+    }
+
+    function openVoiceStudioFromSettings() {
+      settingsBackup = null;
+      saveSettings();
+      document.getElementById('modal-settings').classList.add('is-hidden');
+      openVoiceStudio();
+    }
+
+    function closeVoiceStudio() {
+      stopActiveRecording(false);
+      stopAllSpeech();
+      document.getElementById('modal-studio').classList.add('is-hidden');
+    }
+
+    function renderVoiceStudioList() {
+      updateRecSummaryText();
+      const wrap = document.getElementById('studio-list');
+      if (!wrap) return;
+      let html = '';
+      let lastGroup = '';
+      STUDIO_ITEMS.forEach(item => {
+        if (item.group !== lastGroup) {
+          lastGroup = item.group;
+          html += `<div class="text-xs font-black text-rose-700 bg-rose-50 px-3 py-1.5 rounded-xl">${item.group}</div>`;
+        }
+        const hasClip = Boolean(voiceRecordings[item.key]);
+        const isRec = recordingKey === item.key;
+        html += `
+          <div class="bg-slate-50 border-2 ${isRec ? 'border-rose-400 bg-rose-50/70' : (hasClip ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200')} rounded-2xl p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="font-black text-slate-800 text-sm">${item.label}</span>
+                ${hasClip ? '<span class="ml-1.5 text-[10px] font-black bg-emerald-500 text-white px-2 py-0.5 rounded-full">✅ 已錄</span>' : ''}
+                <div class="text-xs font-bold text-slate-500 mt-0.5">參考句子：${item.sample}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${isRec
+                ? `<button onclick="stopActiveRecording(true)" class="btn-bubbly anim-recording bg-rose-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs">⏹️ 停止儲存 (${recordingSeconds}s)</button>`
+                : `<button onclick="startRecordingClip('${item.key}')" class="btn-bubbly bg-rose-500 text-white font-black px-3 py-1.5 rounded-xl text-xs">🔴 ${hasClip ? '重錄' : '開始錄音'}</button>
+                   <button onclick="triggerImportAudio('${item.key}')" class="btn-bubbly bg-amber-100 text-amber-900 border border-amber-300 font-black px-3 py-1.5 rounded-xl text-xs">📂 匯入錄音檔</button>`
+              }
+              ${hasClip && !isRec ? `
+                <button onclick="previewParentClip('${item.key}')" class="btn-bubbly bg-sky-500 text-white font-black px-3 py-1.5 rounded-xl text-xs">▶️ 試聽</button>
+                <button onclick="deleteRecordingFromDB('${item.key}')" class="btn-bubbly bg-white text-slate-600 border border-slate-300 font-bold px-2.5 py-1.5 rounded-xl text-xs">🗑️ 刪除</button>
+              ` : ''}
+            </div>
+          </div>`;
+      });
+      wrap.innerHTML = html;
+    }
+
+    function triggerImportAudio(key) {
+      unlockAudio();
+      stopActiveRecording(false);
+      showStudioAlert('');
+      pendingImportKey = key;
+      const input = document.getElementById('studio-file-input');
+      if (!input) return;
+      input.value = '';
+      input.onchange = (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !pendingImportKey) return;
+        saveRecordingToDB(pendingImportKey, file);
+        playCorrectSound();
+        renderVoiceStudioList();
+        showStudioAlert(`✅ 已匯入「${file.name}」，可撳 ▶️ 試聽！`);
+        pendingImportKey = null;
+      };
+      input.click();
+    }
+
+    function pickSupportedAudioMime() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
+      for (const m of candidates) {
+        try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) {}
+      }
+      return '';
+    }
+
+    async function startRecordingClip(key) {
+      unlockAudio();
+      stopAllSpeech();
+      stopActiveRecording(false);
+      showStudioAlert('');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showStudioAlert('⚠️ 目前預覽視窗未能啟用咪高風錄音（可下載此網頁喺 Safari / Chrome 開啟即可使用爸媽錄音室）。');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        activeMediaStream = stream;
+        const mime = pickSupportedAudioMime();
+        const opts = mime ? { mimeType: mime } : undefined;
+        const recorder = new MediaRecorder(stream, opts);
+        activeMediaRecorder = recorder;
+        recordingKey = key;
+        recordingSeconds = 0;
+        recordedChunks = [];
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          const finalKey = key;
+          const shouldSave = recorder._saveOnStop;
+          if (shouldSave && recordedChunks.length > 0) {
+            const blob = new Blob(recordedChunks, { type: recorder.mimeType || mime || 'audio/mp4' });
+            saveRecordingToDB(finalKey, blob);
+            playCorrectSound();
+          }
+          if (activeMediaStream) {
+            activeMediaStream.getTracks().forEach(t => t.stop());
+            activeMediaStream = null;
+          }
+          activeMediaRecorder = null;
+          recordingKey = null;
+          clearInterval(recordingTimer);
+          recordingTimer = null;
+          renderVoiceStudioList();
+        };
+
+        recorder._saveOnStop = true;
+        recorder.start();
+        renderVoiceStudioList();
+
+        recordingTimer = setInterval(() => {
+          recordingSeconds++;
+          renderVoiceStudioList();
+          if (recordingSeconds >= 10) stopActiveRecording(true);
+        }, 1000);
+      } catch (err) {
+        showStudioAlert('⚠️ 未能存取咪高風：請允許瀏覽器使用咪高風權限，或於 Safari / Chrome 直接開啟本頁。');
+      }
+    }
+
+    function stopActiveRecording(save = true) {
+      if (recordingTimer) {
+        clearInterval(recordingTimer);
+        recordingTimer = null;
+      }
+      if (activeMediaRecorder && activeMediaRecorder.state !== 'inactive') {
+        activeMediaRecorder._saveOnStop = save;
+        try { activeMediaRecorder.stop(); } catch (e) {}
+      } else {
+        if (activeMediaStream) {
+          activeMediaStream.getTracks().forEach(t => t.stop());
+          activeMediaStream = null;
+        }
+        recordingKey = null;
+      }
+    }
+
+    function previewParentClip(key) {
+      unlockAudio();
+      playRecordedBlob(voiceRecordings[key]);
+    }
+
+    /* =====================================================================
+       5. AUDIO ENGINE: PARENT RECORDING + CANTONESE TTS + CARTOON SFX
+       ===================================================================== */
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let speechSeqId = 0;
+    let activeUtterance = null;
+    let activeAudioNode = null;
+    let activeHtmlAudio = null;
+    let activeSpeechResolver = null;
+    let activeSpeechSafetyTimer = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function unlockAudio() {
+      const ctx = getAudioCtx();
+      if (ctx) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (!audioUnlocked) {
+          try {
+            const silent = ctx.createBuffer(1, 1, 22050);
+            const src = ctx.createBufferSource();
+            src.buffer = silent;
+            src.connect(ctx.destination);
+            src.start(0);
+            audioUnlocked = true;
+          } catch (e) {}
+        }
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      }
+    }
+
+    function setSpeakButtonsPulsing(active) {
+      const btn = document.getElementById('btn-replay-voice');
+      if (btn) btn.classList.toggle('anim-speaking', active);
+    }
+
+    function setVoiceStatus(msg, isWarn = false) {
+      const el = document.getElementById('voice-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = `text-xs font-bold text-right flex-1 ${isWarn ? 'text-amber-700' : 'text-emerald-700'}`;
+    }
+
+    function stopAllSpeech() {
+      speechSeqId++;
+      if (activeSpeechSafetyTimer) {
+        clearTimeout(activeSpeechSafetyTimer);
+        activeSpeechSafetyTimer = null;
+      }
+      if (activeAudioNode) {
+        try { activeAudioNode.onended = null; activeAudioNode.stop(); } catch (e) {}
+        activeAudioNode = null;
+      }
+      if (activeHtmlAudio) {
+        try {
+          activeHtmlAudio.onended = null;
+          activeHtmlAudio.pause();
+          if (activeHtmlAudio._objUrl) URL.revokeObjectURL(activeHtmlAudio._objUrl);
+        } catch (e) {}
+        activeHtmlAudio = null;
+      }
+      if (activeSpeechResolver) {
+        const resolve = activeSpeechResolver;
+        activeSpeechResolver = null;
+        resolve();
+      }
+      activeUtterance = null;
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      setSpeakButtonsPulsing(false);
+    }
+
+    // Play a parent-recorded Blob reliably via WebAudio (with HTMLAudio fallback)
+    function playRecordedBlob(blob) {
+      if (!blob) return Promise.resolve(false);
+      unlockAudio();
+      stopAllSpeech();
+      const seqId = speechSeqId;
+
+      return new Promise(async (resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          if (activeSpeechSafetyTimer) { clearTimeout(activeSpeechSafetyTimer); activeSpeechSafetyTimer = null; }
+          if (activeSpeechResolver === finish) activeSpeechResolver = null;
+          if (seqId === speechSeqId) setSpeakButtonsPulsing(false);
+          resolve(ok);
+        };
+        activeSpeechResolver = () => finish(false);
+        activeSpeechSafetyTimer = setTimeout(() => finish(true), 12000);
+        setSpeakButtonsPulsing(true);
+
+        // Try WebAudio first for rock-solid iOS Safari playback
+        try {
+          const ctx = getAudioCtx();
+          if (ctx) {
+            if (ctx.state === 'suspended') await ctx.resume();
+            const arrBuf = await blob.arrayBuffer();
+            if (seqId !== speechSeqId) { finish(false); return; }
+            const decoded = await ctx.decodeAudioData(arrBuf.slice(0));
+            if (seqId !== speechSeqId) { finish(false); return; }
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            src.connect(ctx.destination);
+            activeAudioNode = src;
+            src.onended = () => {
+              if (activeAudioNode === src) activeAudioNode = null;
+              finish(true);
+            };
+            src.start(0);
+            return;
+          }
+        } catch (e) {
+          // Fall through to HTMLAudioElement
+        }
+
+        // Fallback HTMLAudioElement
+        try {
+          const url = URL.createObjectURL(blob);
+          const aud = new Audio(url);
+          aud._objUrl = url;
+          activeHtmlAudio = aud;
+          aud.onended = () => {
+            URL.revokeObjectURL(url);
+            if (activeHtmlAudio === aud) activeHtmlAudio = null;
+            finish(true);
+          };
+          aud.onerror = () => {
+            URL.revokeObjectURL(url);
+            if (activeHtmlAudio === aud) activeHtmlAudio = null;
+            finish(false);
+          };
+          await aud.play();
+        } catch (err) {
+          finish(false);
+        }
+      });
+    }
+
+    function getCantoneseVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return [];
+
+      // Strictly Hong Kong Cantonese voices only (NEVER fall back to Mandarin)
+      const hkVoices = voices.filter(v => {
+        const lang = (v.lang || '').toLowerCase().replace(/_/g, '-');
+        const name = (v.name || '').toLowerCase();
+        const isMandarin = /mandarin|putonghua|普通話|國語|ting-?ting|mei-?jia|li-?mu|yu-?shu|yating|hanhan/.test(name)
+          || lang === 'zh-cn' || lang === 'zh-tw' || lang === 'zh-hans' || lang === 'zh-hans-cn' || lang === 'cmn' || lang.startsWith('cmn-');
+        if (isMandarin) return false;
+        return lang === 'zh-hk' || lang === 'zh-hant-hk' || lang.startsWith('yue') || lang.endsWith('-hk')
+          || /sin-?ji|cantonese|hong kong|廣東話|粵語|香港|粤语|hiumaan|hiugaai|wanlung/.test(name);
+      });
+
+      const score = (v) => {
+        const n = (v.name || '').toLowerCase();
+        let s = 0;
+        if (/siri|premium|neural|natural/.test(n)) s += 65;
+        if (/enhanced|增強|高清|高質/.test(n)) s += 55;
+        if (/online|google|hiumaan|hiugaai|wanlung/.test(n)) s += 45;
+        if (/sin-?ji/.test(n)) s += 15;
+        if (/compact|eloquence|精簡/.test(n)) s -= 30;
+        if ((v.lang || '').toLowerCase().replace(/_/g, '-') === 'zh-hk') s += 10;
+        return s;
+      };
+      return hkVoices.sort((a, b) => score(b) - score(a));
+    }
+
+    function pickBestCantoneseVoice() {
+      const hkVoices = getCantoneseVoices();
+      if (!hkVoices.length) return null;
+      if (settings.preferredVoiceURI) {
+        const match = hkVoices.find(v => v.voiceURI === settings.preferredVoiceURI);
+        if (match) return match;
+      }
+      return hkVoices[0];
+    }
+
+    function isLikelyRoboticCompactVoice(voice) {
+      if (!voice) return true;
+      const n = (voice.name || '').toLowerCase();
+      if (/siri|premium|enhanced|neural|natural|online|google|hiumaan|hiugaai|wanlung|增強/.test(n)) return false;
+      return /sin-?ji|compact|eloquence/.test(n);
+    }
+
+    function populateCantoneseVoicePicker() {
+      const wrap = document.getElementById('cantonese-voice-picker-wrap');
+      const sel = document.getElementById('cantonese-voice-select');
+      const hint = document.getElementById('compact-voice-hint');
+      if (!wrap || !sel) return;
+
+      const hkVoices = getCantoneseVoices();
+      const best = pickBestCantoneseVoice();
+
+      if (hint) hint.classList.toggle('is-hidden', !isLikelyRoboticCompactVoice(best));
+
+      if (hkVoices.length <= 1) {
+        wrap.classList.add('is-hidden');
+        if (best) setVoiceStatus(`🇭🇰 ${best.name}`);
+        return;
+      }
+      wrap.classList.remove('is-hidden');
+      sel.innerHTML = hkVoices.map(v => {
+        const selected = best && v.voiceURI === best.voiceURI ? 'selected' : '';
+        return `<option value="${v.voiceURI.replace(/"/g, '&quot;')}" ${selected}>${v.name}</option>`;
+      }).join('');
+      if (best) setVoiceStatus(`🇭🇰 ${best.name}`);
+    }
+
+    function onSelectCantoneseVoice(uri) {
+      settings.preferredVoiceURI = uri;
+      populateCantoneseVoicePicker();
+      testVoiceNow();
+    }
+
+    function syncQuickVoiceButton() {
+      const btn = document.getElementById('btn-quick-voice');
+      if (!btn) return;
+      const isOff = settings.voiceSource === 'off';
+      btn.textContent = isOff ? '🔇' : (settings.voiceSource === 'parent_only' ? '🎙️' : '🔊');
+      btn.classList.toggle('opacity-65', isOff);
+    }
+
+    function quickToggleVoice() {
+      unlockAudio();
+      if (settings.voiceSource === 'off') {
+        settings.voiceSource = 'auto';
+        saveSettings();
+        showToast('🔊 已開啟人聲讀題', 'bg-sky-100 text-sky-900 border-sky-300');
+        if (!isLocked) speakCurrentPrompt(true);
+      } else {
+        settings.voiceSource = 'off';
+        saveSettings();
+        stopAllSpeech();
+        showToast('🔇 已靜音人聲（保留音效）', 'bg-slate-100 text-slate-800 border-slate-300');
+      }
+    }
+
+    // Unified speech dispatcher: tries Parent Full-Sentence Recording first (if available), then Cantonese TTS
+    async function speakCue(clipKey, fallbackText, force = false) {
+      if (settings.voiceSource === 'off' && !force) {
+        return;
+      }
+      unlockAudio();
+
+      // 1. Try Parent Recording when voiceSource is 'auto' or 'parent_only'
+      if (clipKey && (settings.voiceSource === 'auto' || settings.voiceSource === 'parent_only')) {
+        const blob = voiceRecordings[clipKey];
+        if (blob) {
+          const played = await playRecordedBlob(blob);
+          if (played) return;
+        }
+        if (settings.voiceSource === 'parent_only' && !force) {
+          return; // Never fall back to robotic TTS if parent chose parent_only
+        }
+      }
+
+      // 2. Fall back to Hong Kong Cantonese system TTS
+      if (!fallbackText) return;
+      await speakSystemCantonese(fallbackText);
+    }
+
+    function speakSystemCantonese(text) {
+      const wasSpeaking = ('speechSynthesis' in window) && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      stopAllSpeech();
+      const seqId = speechSeqId;
+
+      if (!('speechSynthesis' in window)) {
+        setVoiceStatus('此瀏覽器不支援語音', true);
+        return Promise.resolve();
+      }
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          if (activeSpeechSafetyTimer) { clearTimeout(activeSpeechSafetyTimer); activeSpeechSafetyTimer = null; }
+          if (activeSpeechResolver === finish) activeSpeechResolver = null;
+          if (seqId === speechSeqId) {
+            activeUtterance = null;
+            setSpeakButtonsPulsing(false);
+          }
+          resolve();
+        };
+        activeSpeechResolver = finish;
+
+        const estMs = Math.max(2800, text.length * 360 + 2200);
+        activeSpeechSafetyTimer = setTimeout(finish, estMs);
+
+        const runSpeak = () => {
+          if (seqId !== speechSeqId || settled) { finish(); return; }
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            const u = new SpeechSynthesisUtterance(text);
+            activeUtterance = u;
+
+            const best = pickBestCantoneseVoice();
+            if (best) {
+              u.voice = best;
+              u.lang = best.lang || 'zh-HK';
+              setVoiceStatus(`🇭🇰 ${best.name}`);
+            } else {
+              u.lang = 'zh-HK';
+              setVoiceStatus('🇭🇰 香港廣東話 (zh-HK)', true);
+            }
+
+            if (settings.voiceTone === 'slow') {
+              u.rate = 0.80; u.pitch = 1.0;
+            } else if (settings.voiceTone === 'gentle') {
+              u.rate = 0.90; u.pitch = 1.04;
+            } else {
+              u.rate = 0.95; u.pitch = 1.0;
+            }
+            u.volume = 1.0;
+
+            u.onstart = () => { if (seqId === speechSeqId) setSpeakButtonsPulsing(true); };
+            u.onend = finish;
+            u.onerror = finish;
+            window.speechSynthesis.speak(u);
+          } catch (e) {
+            finish();
+          }
+        };
+
+        if (wasSpeaking) setTimeout(runSpeak, 50);
+        else runSpeak();
+      });
+    }
+
+    function testVoiceNow() {
+      unlockAudio();
+      if (voiceRecordings.praise_1 && settings.voiceSource !== 'system') {
+        playRecordedBlob(voiceRecordings.praise_1);
+      } else {
+        speakSystemCantonese('哈囉，一齊嚟玩動物方位小冒險啦！你真係好叻呀！');
+      }
+    }
+
+    /* Cheerful Procedural Cartoon SFX */
+    function playTone(freq, startOffset, duration, type = 'sine', gainVal = 0.16, slideTo = null) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.00, 0.14, 'triangle', 0.18);
+      playTone(659.25, 0.10, 0.14, 'triangle', 0.18);
+      playTone(783.99, 0.20, 0.16, 'triangle', 0.20);
+      playTone(1046.5, 0.30, 0.32, 'sine', 0.20);
+    }
+    function playWrongSound() {
+      playTone(300, 0.00, 0.14, 'sine', 0.11, 240);
+    }
+    function playBoingSound() {
+      playTone(240, 0.00, 0.24, 'sine', 0.18, 640);
+    }
+    function playBubblePopSound() {
+      playTone(320, 0.00, 0.11, 'sine', 0.22, 920);
+    }
+    function playPaintSplashSound() {
+      playTone(440, 0.00, 0.10, 'sine', 0.16, 780);
+      playTone(660, 0.08, 0.14, 'triangle', 0.18, 1180);
+    }
+    function playPeekSound() {
+      playTone(350, 0.00, 0.12, 'triangle', 0.16, 520);
+      playTone(580, 0.10, 0.18, 'triangle', 0.18, 880);
+    }
+    function playChompSound() {
+      playTone(220, 0.00, 0.08, 'triangle', 0.20, 110);
+      playTone(260, 0.12, 0.09, 'triangle', 0.20, 120);
+      playTone(320, 0.24, 0.10, 'triangle', 0.18, 150);
+    }
+    function playEggCrackSound() {
+      playTone(320, 0.00, 0.07, 'square', 0.10, 180);
+      playTone(520, 0.06, 0.09, 'triangle', 0.16, 720);
+    }
+    function playFanfareSound() {
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, idx) => {
+        playTone(f, idx * 0.11, idx === 5 ? 0.45 : 0.14, 'triangle', 0.2);
+      });
+    }
+
+    /* =====================================================================
+       6. SCREEN NAVIGATION & HOME RENDERING
+       ===================================================================== */
+    function showScreen(id) {
+      ['screen-home', 'screen-game', 'screen-draw'].forEach(s => {
+        document.getElementById(s).classList.toggle('is-hidden', s !== id);
+      });
+    }
+
+    function updateHomeSummary() {
+      const dirText = { all: '全部方向', ud: '上下', lr: '左右', io: '入面出面', mb: '中間隔離', fb: '前面後面' }[settings.directionFilter] || '全部方向';
+      const diffText = settings.difficulty === 'easy' ? '初階' : '進階';
+      const drawText = settings.drawingReward ? '有畫畫' : '無畫畫';
+      document.getElementById('home-summary').textContent = `${settings.questionsPerRound} 題・${dirText}・${diffText}・${drawText}`;
+    }
+
+    function renderHomeModePills() {
+      const wrap = document.getElementById('home-mode-pills');
+      wrap.innerHTML = GAME_MODES.map(m => {
+        const active = settings.gameMode === m.id;
+        return `<button onclick="selectGameMode('${m.id}')" class="btn-bubbly py-1.5 px-1 rounded-2xl border-2 font-black text-[11px] sm:text-xs flex flex-col items-center justify-center gap-0.5 ${active ? 'bg-sky-500 text-white border-sky-200' : 'bg-white text-slate-700 border-slate-200'}">
+          <span class="text-lg sm:text-2xl leading-none">${m.icon}</span>
+          <span>${m.label}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectGameMode(modeId) {
+      unlockAudio();
+      playTone(540, 0, 0.08, 'sine', 0.12);
+      settings.gameMode = modeId;
+      saveSettings();
+    }
+
+    function renderHomeThemes() {
+      updateHomeSummary();
+      updateStickerCountBadge();
+      renderHomeModePills();
+      const grid = document.getElementById('home-themes');
+      grid.innerHTML = Object.values(THEMES).map(t => `
+        <button onclick="startTheme('${t.id}')" class="btn-bubbly relative overflow-hidden rounded-3xl border-4 ${t.border} bg-gradient-to-br ${t.cardGradient} p-3 sm:p-4 text-white flex flex-col items-center justify-center gap-1.5 shadow-xl min-h-[146px] sm:min-h-[180px]">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 bg-white/92 rounded-full p-2 shadow-inner anim-idle">
+            ${SVG_CHARS[t.previewChar]}
+          </div>
+          <div class="text-lg sm:text-2xl font-black tracking-wide drop-shadow">${t.icon} ${t.name}</div>
+        </button>
+      `).join('');
+    }
+
+    /* =====================================================================
+       7. CORE GAMEPLAY ENGINE (6 INTERACTIVE MODES!)
+       ===================================================================== */
+    let currentThemeId = 'forest';
+    let currentQuestionIndex = 0;
+    let currentQuestion = null;
+    let lastQuestionSig = '';
+    let wrongAttempts = 0;
+    let isLocked = false;
+    let roundSessionId = 0;
+    let nextQuestionTimer = null;
+    let speakDelayTimer = null;
+    let toastTimer = null;
+
+    function clearPendingGameTimers() {
+      if (nextQuestionTimer) { clearTimeout(nextQuestionTimer); nextQuestionTimer = null; }
+      if (speakDelayTimer) { clearTimeout(speakDelayTimer); speakDelayTimer = null; }
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function goHome() {
+      roundSessionId++;
+      clearPendingGameTimers();
+      stopDrawTimer();
+      stopAllSpeech();
+      document.getElementById('modal-celebrate').classList.add('is-hidden');
+      document.getElementById('game-toast').classList.add('is-hidden');
+      showScreen('screen-home');
+    }
+
+    function startTheme(themeId) {
+      roundSessionId++;
+      clearPendingGameTimers();
+      unlockAudio();
+      playTone(660, 0, 0.1, 'triangle', 0.16);
+      currentThemeId = THEMES[themeId] ? themeId : 'forest';
+      currentQuestionIndex = 0;
+      lastQuestionSig = '';
+      document.getElementById('game-scenery').innerHTML = THEMES[currentThemeId].scenerySvg;
+      document.getElementById('modal-celebrate').classList.add('is-hidden');
+      syncQuickVoiceButton();
+      showScreen('screen-game');
+      renderStarProgress();
+      nextQuestion(true);
+    }
+
+    function renderStarProgress() {
+      const bar = document.getElementById('star-progress');
+      let html = '';
+      for (let i = 0; i < settings.questionsPerRound; i++) {
+        const earned = i < currentQuestionIndex;
+        html += `<span class="text-lg sm:text-2xl leading-none ${earned ? 'anim-star-pop' : 'opacity-30 grayscale'}">${earned ? '⭐' : '☆'}</span>`;
+      }
+      bar.innerHTML = html;
+    }
+
+    function showToast(msg, colorClasses) {
+      const el = document.getElementById('game-toast');
+      el.textContent = msg;
+      el.className = `pointer-events-none fixed top-[116px] sm:top-[126px] left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full border-2 font-black text-sm sm:text-lg shadow-xl max-w-[92vw] text-center ${colorClasses}`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.add('is-hidden'); }, 2800);
+    }
+
+    function generateQuestionOnce() {
+      const theme = THEMES[currentThemeId];
+      const pool = ['paint', 'peekaboo', 'find', 'hop', 'feed', 'bubble'];
+      const mode = settings.gameMode === 'mixed'
+        ? pool[Math.floor(Math.random() * pool.length)]
+        : settings.gameMode;
+
+      let group = settings.directionFilter;
+      if (group === 'all') {
+        const groups = ['ud', 'lr', 'io', 'mb', 'fb'];
+        group = groups[Math.floor(Math.random() * groups.length)];
+      }
+
+      let chars = shuffle(theme.chars);
+
+      // Helper: for Feed mode, keep non-eaters (e.g. car / dinoegg) in anchor slots, never target slot
+      if (mode === 'feed') {
+        const nonEaters = chars.filter(c => c.noFeed);
+        const eaters = chars.filter(c => !c.noFeed);
+        if (nonEaters.length && eaters.length >= 2) {
+          if (group === 'io') {
+            chars = eaters;
+          } else {
+            const putAsAnchor = Math.random() < 0.35;
+            chars = putAsAnchor ? [...nonEaters, ...eaters] : [...eaters, ...nonEaters];
+          }
+        }
+      }
+
+      // 1. Inside / Outside (Container stage)
+      if (group === 'io') {
+        const containerObj = SVG_CONTAINERS[theme.container];
+        const targetDir = Math.random() < 0.5 ? 'inside' : 'outside';
+        const slots = { inside: chars[0], outside: chars[1] };
+        const mover = mode === 'hop' ? chars[0] : slots[targetDir];
+        return {
+          mode, stageType: 'container', isContainer: true,
+          anchor: { id: theme.container, name: containerObj.name },
+          targetDir, activeDirs: ['inside', 'outside'],
+          slots, mover, treat: SVG_TREATS[theme.treat]
+        };
+      }
+
+      // 2. Front / Back (2.5D layered overlap stage)
+      if (group === 'fb') {
+        const anchor = chars[0];
+        const others = chars.slice(1);
+        const targetDir = Math.random() < 0.5 ? 'front' : 'back';
+        const slots = { front: others[0], back: others[1 % others.length] };
+        const mover = mode === 'hop' ? others[0] : slots[targetDir];
+        return {
+          mode, stageType: 'frontback', isContainer: false,
+          anchor, targetDir, activeDirs: ['front', 'back'],
+          slots, mover, treat: SVG_TREATS[theme.treat]
+        };
+      }
+
+      // 3. Middle / Beside
+      if (group === 'mb') {
+        const targetDir = Math.random() < 0.5 ? 'middle' : 'beside';
+        if (targetDir === 'middle') {
+          const anchor = chars[0];
+          const anchor2 = chars[1];
+          const others = chars.slice(2);
+          const activeDirs = settings.difficulty === 'hard'
+            ? ['middle', 'outer_top', 'outer_bottom']
+            : ['middle', 'outer_bottom'];
+          const slots = {};
+          activeDirs.forEach((d, idx) => { slots[d] = others[idx % others.length]; });
+          const mover = mode === 'hop' ? others[0] : slots.middle;
+          return {
+            mode, stageType: 'middle', isContainer: false,
+            anchor, anchor2, targetDir: 'middle', activeDirs,
+            slots, mover, treat: SVG_TREATS[theme.treat],
+            distractorTop: Math.random() < 0.5
+          };
+        } else {
+          const anchor = chars[0];
+          const others = chars.slice(1);
+          const activeDirs = settings.difficulty === 'hard'
+            ? ['beside', 'far_1', 'far_2']
+            : ['beside', 'far_1'];
+          const slots = {};
+          activeDirs.forEach((d, idx) => { slots[d] = others[idx % others.length]; });
+          const mover = mode === 'hop' ? others[0] : slots.beside;
+          return {
+            mode, stageType: 'beside', isContainer: false,
+            anchor, targetDir: 'beside', activeDirs,
+            slots, mover, treat: SVG_TREATS[theme.treat],
+            pairOnTop: Math.random() < 0.5,
+            besideOnRight: Math.random() < 0.5
+          };
+        }
+      }
+
+      // 4. Cardinal Up / Down / Left / Right
+      const anchor = chars[0];
+      const others = chars.slice(1);
+      let activeDirs = group === 'ud' ? ['up', 'down'] : (group === 'lr' ? ['left', 'right'] : ['up', 'down', 'left', 'right']);
+      if (settings.difficulty === 'hard') activeDirs = ['up', 'down', 'left', 'right'];
+
+      const allowedTargets = group === 'ud' ? ['up', 'down'] : (group === 'lr' ? ['left', 'right'] : activeDirs);
+      const targetDir = allowedTargets[Math.floor(Math.random() * allowedTargets.length)];
+
+      const slots = {};
+      activeDirs.forEach((d, idx) => { slots[d] = others[idx % others.length]; });
+      if (mode === 'feed' && slots[targetDir] && slots[targetDir].noFeed) {
+        const altDir = activeDirs.find(d => slots[d] && !slots[d].noFeed);
+        if (altDir) [slots[targetDir], slots[altDir]] = [slots[altDir], slots[targetDir]];
+      }
+      const mover = mode === 'hop' ? others[0] : slots[targetDir];
+
+      return {
+        mode, stageType: 'cardinal', isContainer: false, anchor, targetDir, activeDirs,
+        slots, mover, treat: SVG_TREATS[theme.treat]
+      };
+    }
+
+    function generateQuestion() {
+      let q = generateQuestionOnce();
+      for (let i = 0; i < 8; i++) {
+        const sig = `${q.mode}|${q.anchor.id}|${q.targetDir}|${q.mover.id}`;
+        if (sig !== lastQuestionSig) { lastQuestionSig = sig; return q; }
+        q = generateQuestionOnce();
+      }
+      lastQuestionSig = `${q.mode}|${q.anchor.id}|${q.targetDir}|${q.mover.id}`;
+      return q;
+    }
+
+    function getPromptData(q) {
+      const dm = DIR_META[q.targetDir];
+      const anchorBadge = `<span class="inline-block bg-amber-200 text-amber-950 px-2 py-0.5 rounded-xl mx-0.5">${q.anchor.name}</span>`;
+      const anchor2Badge = q.anchor2
+        ? `<span class="inline-block bg-amber-200 text-amber-950 px-2 py-0.5 rounded-xl mx-0.5">${q.anchor2.name}</span>`
+        : '';
+      const dirBadge = `<span class="inline-block ${dm.color} px-2 py-0.5 rounded-xl mx-0.5">${dm.icon}${dm.label}</span>`;
+      const isHomeTheme = currentThemeId === 'home';
+      const targetNoun = isHomeTheme ? '嗰個' : '嗰隻';
+
+      const refHtml = q.targetDir === 'middle' ? `${anchorBadge}同${anchor2Badge}` : anchorBadge;
+      const refSpeech = q.targetDir === 'middle' ? `${q.anchor.name}同${q.anchor2.name}` : q.anchor.name;
+
+      if (q.mode === 'paint') {
+        return {
+          icon: '🎨',
+          html: `幫${refHtml}${dirBadge}${targetNoun}油顏色！`,
+          speech: `幫${refSpeech}${dm.label}${targetNoun}，油顏色啦！`
+        };
+      }
+      if (q.mode === 'peekaboo') {
+        return {
+          icon: '🙈',
+          html: `邊個匿埋喺${refHtml}嘅${dirBadge}？`,
+          speech: `邊個匿埋喺${refSpeech}嘅，${dm.label}呀？搵佢出嚟啦！`
+        };
+      }
+      if (q.mode === 'find') {
+        return {
+          icon: '🔍',
+          html: `邊個喺${refHtml}嘅${dirBadge}？`,
+          speech: `邊個喺${refSpeech}嘅，${dm.label}呀？`
+        };
+      }
+      if (q.mode === 'hop') {
+        const moverBadge = `<span class="inline-block bg-sky-100 text-sky-900 px-2 py-0.5 rounded-xl mx-0.5">${q.mover.name}</span>`;
+        const verb = q.targetDir === 'inside' ? '入去' : '跳去';
+        return {
+          icon: '🦘',
+          html: `幫${moverBadge}${verb}${refHtml}嘅${dirBadge}！`,
+          speech: `幫${q.mover.name}${verb}${refSpeech}嘅，${dm.label}啦！`
+        };
+      }
+      if (q.mode === 'feed') {
+        return {
+          icon: '🍎',
+          html: `餵${q.treat.name}俾${refHtml}${dirBadge}${targetNoun}！`,
+          speech: `餵${q.treat.name}俾${refSpeech}${dm.label}${targetNoun}食啦！`
+        };
+      }
+      return {
+        icon: '🫧',
+        html: `篤爆${refHtml}${dirBadge}嘅泡泡！`,
+        speech: `篤爆${refSpeech}${dm.label}嘅泡泡啦！`
+      };
+    }
+
+    function renderPrompt() {
+      const p = getPromptData(currentQuestion);
+      document.getElementById('prompt-badge').textContent = p.icon;
+      document.getElementById('prompt-text').innerHTML = p.html;
+    }
+
+    function replayPromptVoice() {
+      if (isLocked || !currentQuestion) return;
+      speakCurrentPrompt(true);
+    }
+
+    // Question prompt ALWAYS uses full contextual Cantonese TTS (unless muted / parent reading aloud)
+    function speakCurrentPrompt(force = false) {
+      if (!currentQuestion) return;
+      if (!force && (settings.voiceSource === 'off' || settings.voiceSource === 'parent_only')) return;
+      const p = getPromptData(currentQuestion);
+      unlockAudio();
+      speakSystemCantonese(p.speech);
+    }
+
+    // Playful reaction when tapping the center anchor character
+    function tapAnchor(el) {
+      unlockAudio();
+      playBoingSound();
+      el.classList.remove('is-happy', 'anim-happy');
+      void el.offsetWidth;
+      el.classList.add('is-happy', 'anim-happy');
+      spawnParticles(el, ['❤️', '🎵', '✨']);
+      setTimeout(() => el.classList.remove('is-happy', 'anim-happy'), 850);
+    }
+
+    function nextQuestion(syncSpeak = false) {
+      clearPendingGameTimers();
+      isLocked = false;
+      wrongAttempts = 0;
+      document.getElementById('game-toast').classList.add('is-hidden');
+      currentQuestion = generateQuestion();
+      renderPrompt();
+      renderStage();
+      if (syncSpeak) {
+        speakCurrentPrompt(false);
+      } else {
+        speakDelayTimer = setTimeout(() => speakCurrentPrompt(false), 180);
+      }
+    }
+
+    function buildSlotInner(ch, mode) {
+      const coverSvg = SVG_PEEK_COVERS[currentThemeId] || SVG_PEEK_COVERS.forest;
+      if (mode === 'peekaboo') {
+        return `
+          <div class="relative w-full h-full flex items-end justify-center overflow-visible">
+            <div class="peek-hidden-char w-[74%] h-[74%] mb-4">${SVG_CHARS[ch.id]}</div>
+            <div class="peek-cover absolute bottom-0 inset-x-0 h-[62%] pointer-events-none">${coverSvg}</div>
+            <span class="peek-name is-hidden absolute -bottom-1 text-xs sm:text-base font-black text-amber-950 bg-white/95 border border-amber-200 px-2.5 py-0.5 rounded-full shadow-sm leading-tight">${ch.name}</span>
+          </div>`;
+      }
+      if (mode === 'paint') {
+        return `
+          <div class="w-[78%] h-[78%] anim-idle">${SVG_CHARS[ch.id]}</div>
+          <span class="paint-tag absolute top-1 right-1 text-lg sm:text-xl pointer-events-none">🖍️</span>
+          <span class="text-xs sm:text-base font-black text-amber-950 bg-white/95 border border-amber-200 px-2 py-0.5 rounded-full -mt-1.5 shadow-sm leading-tight">${ch.name}</span>`;
+      }
+      return `
+        <div class="w-[82%] h-[82%] ${mode === 'bubble' ? '' : 'anim-idle'}">${SVG_CHARS[ch.id]}</div>
+        <span class="text-xs sm:text-base font-black text-amber-950 bg-white/95 border border-white px-2.5 py-0.5 rounded-full -mt-1.5 shadow-sm leading-tight">${ch.name}</span>`;
+    }
+
+    function renderCardinalStage(stage, q) {
+      const cell = (dir) => {
+        if (!q.activeDirs.includes(dir)) return `<div></div>`;
+        if (q.mode === 'hop') {
+          return `<div class="flex items-center justify-center w-full h-full">
+            <button id="slot-${dir}" data-drop-dir="${dir}" onclick="handleAnswer('${dir}', this)" class="drop-zone stage-slot relative flex flex-col items-center justify-center">
+              <span class="text-4xl sm:text-5xl font-black text-sky-400">?</span>
+            </button>
+          </div>`;
+        }
+        const ch = q.slots[dir];
+        let wrapperCls = 'story-pad';
+        if (q.mode === 'bubble') wrapperCls = 'magic-bubble anim-bubble';
+        else if (q.mode === 'paint') wrapperCls = 'coloring-paper coloring-bw';
+        else if (q.mode === 'peekaboo') wrapperCls = 'transition-transform active:scale-95';
+
+        return `<div class="flex items-center justify-center w-full h-full">
+          <button id="slot-${dir}" data-drop-dir="${dir}" onclick="handleAnswer('${dir}', this)" class="${wrapperCls} stage-slot relative flex flex-col items-center justify-center p-1 sm:p-1.5 transition-transform active:scale-95">
+            ${buildSlotInner(ch, q.mode)}
+          </button>
+        </div>`;
+      };
+
+      const anchorHtml = `
+        <div class="flex items-center justify-center w-full h-full relative">
+          <button id="anchor-box" onclick="tapAnchor(this)" class="anchor-meadow stage-anchor relative flex flex-col items-center justify-center p-1.5 sm:p-2 cursor-pointer">
+            <div class="w-[82%] h-[82%] anim-idle">${SVG_CHARS[q.anchor.id]}</div>
+            <span class="text-xs sm:text-lg font-black text-amber-950 bg-amber-300 border-2 border-white px-3 py-0.5 rounded-full -mt-1.5 shadow leading-tight">${q.anchor.name}</span>
+          </button>
+        </div>`;
+
+      stage.innerHTML = `
+        <div class="grid grid-cols-3 grid-rows-3 gap-1 sm:gap-3 items-center justify-items-center w-full max-w-2xl h-full max-h-full">
+          <div></div>${cell('up')}<div></div>
+          ${cell('left')}${anchorHtml}${cell('right')}
+          <div></div>${cell('down')}<div></div>
+        </div>`;
+    }
+
+    function renderContainerStage(stage, q) {
+      const c = SVG_CONTAINERS[q.anchor.id];
+      const coverSvg = SVG_PEEK_COVERS[currentThemeId] || SVG_PEEK_COVERS.forest;
+      const insideOffsetClass = q.anchor.id === 'box'
+        ? 'mb-[34%]'
+        : (q.anchor.id === 'nest' ? 'mb-[24%]' : 'mb-5 sm:mb-8');
+
+      let insideContent = '';
+      if (q.mode === 'hop') {
+        insideContent = `<div class="w-16 h-16 sm:w-24 sm:h-24 rounded-full border-4 border-dashed border-amber-400 bg-white/90 flex items-center justify-center text-3xl sm:text-4xl font-black text-amber-500 shadow">?</div>`;
+      } else if (q.mode === 'peekaboo') {
+        insideContent = `<div class="relative w-24 h-24 sm:w-32 sm:h-32 flex items-end justify-center">
+          <div class="peek-hidden-char w-20 h-20 sm:w-28 sm:h-28 mb-2">${SVG_CHARS[q.slots.inside.id]}</div>
+          <div class="peek-cover absolute bottom-0 inset-x-0 h-[56%] pointer-events-none">${coverSvg}</div>
+          <span class="peek-name is-hidden absolute -bottom-2 text-xs sm:text-sm font-black text-amber-950 bg-white/95 px-2 py-0.5 rounded-full shadow-sm">${q.slots.inside.name}</span>
+        </div>`;
+      } else {
+        const innerCls = q.mode === 'bubble'
+          ? 'magic-bubble anim-bubble p-1.5'
+          : (q.mode === 'paint' ? 'coloring-paper coloring-bw p-1.5' : '');
+        insideContent = `<div class="flex flex-col items-center">
+          <div class="${innerCls} relative w-20 h-20 sm:w-28 sm:h-28 ${q.mode === 'bubble' ? '' : 'anim-idle'}">
+            ${SVG_CHARS[q.slots.inside.id]}
+            ${q.mode === 'paint' ? '<span class="paint-tag absolute -top-1 -right-1 text-base">🖍️</span>' : ''}
+          </div>
+          <span class="text-xs sm:text-sm font-black text-amber-950 bg-white/95 px-2 py-0.5 rounded-full -mt-2 shadow-sm">${q.slots.inside.name}</span>
+        </div>`;
+      }
+
+      let outsideCls = 'story-pad';
+      if (q.mode === 'hop') outsideCls = 'drop-zone';
+      else if (q.mode === 'bubble') outsideCls = 'magic-bubble anim-bubble';
+      else if (q.mode === 'paint') outsideCls = 'coloring-paper coloring-bw';
+      else if (q.mode === 'peekaboo') outsideCls = '';
+
+      const outsideContent = q.mode === 'hop'
+        ? `<span class="text-4xl sm:text-5xl font-black text-sky-400">?</span>`
+        : buildSlotInner(q.slots.outside, q.mode);
+
+      stage.innerHTML = `
+        <div class="flex items-end justify-center gap-3 sm:gap-12 w-full max-w-3xl px-2">
+          <div class="flex flex-col items-center">
+            <button id="slot-inside" data-drop-dir="inside" onclick="handleAnswer('inside', this)" class="stage-container-btn relative flex items-end justify-center rounded-3xl transition-transform active:scale-95">
+              <div class="absolute inset-0 pointer-events-none">${c.back}</div>
+              <div id="inside-holder" class="relative z-10 ${insideOffsetClass} flex flex-col items-center justify-center">${insideContent}</div>
+              <div class="absolute inset-0 z-20 pointer-events-none">${c.front}</div>
+            </button>
+            <span class="mt-1 text-sm sm:text-xl font-black text-amber-950 bg-amber-300 border-2 border-white px-3.5 py-0.5 sm:py-1 rounded-full shadow">${c.name}</span>
+          </div>
+
+          <div class="flex flex-col items-center mb-6 sm:mb-8">
+            <button id="slot-outside" data-drop-dir="outside" onclick="handleAnswer('outside', this)" class="stage-outside-btn ${outsideCls} relative flex flex-col items-center justify-center p-2 transition-transform active:scale-95">
+              ${outsideContent}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('game-stage');
+      const dock = document.getElementById('game-dock');
+      const q = currentQuestion;
+      if (!stage || !dock || !q) return;
+
+      if (q.stageType === 'container' || q.isContainer) renderContainerStage(stage, q);
+      else if (q.stageType === 'frontback') renderFrontBackStage(stage, q);
+      else if (q.stageType === 'middle') renderMiddleStage(stage, q);
+      else if (q.stageType === 'beside') renderBesideStage(stage, q);
+      else renderCardinalStage(stage, q);
+
+      if (q.mode === 'hop' || q.mode === 'feed' || q.mode === 'paint') {
+        dock.classList.remove('is-hidden');
+        const src = document.getElementById('drag-source');
+        const title = document.getElementById('dock-title');
+        const hint = document.getElementById('dock-hint');
+        if (src) {
+          src.style.opacity = '1';
+          src.innerHTML = q.mode === 'hop' ? SVG_CHARS[q.mover.id] : (q.mode === 'feed' ? q.treat.svg : SVG_BRUSH);
+        }
+        if (title) {
+          title.textContent = q.mode === 'hop'
+            ? `幫「${q.mover.name}」跳過去`
+            : (q.mode === 'feed' ? `餵「${q.treat.name}」俾佢食` : '拎魔法畫筆油顏色');
+        }
+        if (hint) {
+          hint.textContent = q.mode === 'hop'
+            ? '可以拖過去，或者直接撳問號！'
+            : (q.mode === 'feed' ? '可以拖過去，或者直接撳隻動物！' : '拖支畫筆過去，或者直接撳隻動物！');
+        }
+        setupDragAndDrop();
+      } else {
+        dock.classList.add('is-hidden');
+      }
+    }
+
+    // Helper to build a generic clickable slot button for new stages
+    function buildChoiceButtonHtml(dir, q, sizeClass = 'stage-row-slot', extraStyle = '') {
+      if (q.mode === 'hop') {
+        return `<button id="slot-${dir}" data-drop-dir="${dir}" onclick="handleAnswer('${dir}', this)" style="${extraStyle}" class="drop-zone ${sizeClass} relative flex flex-col items-center justify-center">
+          <span class="text-4xl sm:text-5xl font-black text-sky-400">?</span>
+        </button>`;
+      }
+      const ch = q.slots[dir];
+      let wrapperCls = 'story-pad';
+      if (q.mode === 'bubble') wrapperCls = 'magic-bubble anim-bubble';
+      else if (q.mode === 'paint') wrapperCls = 'coloring-paper coloring-bw';
+      else if (q.mode === 'peekaboo') wrapperCls = 'transition-transform active:scale-95';
+
+      return `<button id="slot-${dir}" data-drop-dir="${dir}" onclick="handleAnswer('${dir}', this)" style="${extraStyle}" class="${wrapperCls} ${sizeClass} relative flex flex-col items-center justify-center p-1 sm:p-1.5 transition-transform active:scale-95">
+        ${buildSlotInner(ch, q.mode)}
+      </button>`;
+    }
+
+    function buildAnchorButtonHtml(charObj, sizeClass = 'stage-row-slot') {
+      return `<button onclick="tapAnchor(this)" class="anchor-meadow ${sizeClass} relative flex flex-col items-center justify-center p-1.5 sm:p-2 cursor-pointer shrink-0">
+        <div class="w-[82%] h-[82%] anim-idle">${SVG_CHARS[charObj.id]}</div>
+        <span class="text-xs sm:text-base font-black text-amber-950 bg-amber-300 border-2 border-white px-2.5 py-0.5 rounded-full -mt-1.5 shadow leading-tight">${charObj.name}</span>
+      </button>`;
+    }
+
+    // NEW STAGE: Front / Back (2.5D depth & overlap with subtle perspective path)
+    function renderFrontBackStage(stage, q) {
+      stage.innerHTML = `
+        <div class="stage-fb-wrap relative flex items-center justify-center">
+          <!-- Subtle perspective walkway so child intuitively feels "behind (far)" vs "in front (near)" -->
+          <svg viewBox="0 0 300 320" class="absolute inset-0 w-full h-full pointer-events-none opacity-65">
+            <polygon points="105,34 195,34 268,308 32,308" fill="#FFFFFF" fill-opacity="0.48" stroke="#FBBF24" stroke-width="3" stroke-dasharray="10 8"/>
+          </svg>
+
+          <!-- BACK slot: tucked slightly behind Anchor (lower z-index, slightly smaller) -->
+          <div class="absolute top-0 left-1/2 -translate-x-[38%] z-10 flex flex-col items-center">
+            ${buildChoiceButtonHtml('back', q, 'stage-fb-back')}
+          </div>
+
+          <!-- ANCHOR: centered middle layer -->
+          <div class="absolute top-[30%] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
+            ${buildAnchorButtonHtml(q.anchor, 'stage-fb-anchor')}
+          </div>
+
+          <!-- FRONT slot: clearly standing in front of Anchor's feet (highest z-index, slightly larger) -->
+          <div class="absolute bottom-0 left-1/2 -translate-x-[62%] z-30 flex flex-col items-center">
+            ${buildChoiceButtonHtml('front', q, 'stage-fb-front')}
+          </div>
+        </div>`;
+    }
+
+    // NEW STAGE: Middle (Anchor1 — [MIDDLE] — Anchor2 on a shared cozy path, distractors outside)
+    function renderMiddleStage(stage, q) {
+      const showTop = q.activeDirs.includes('outer_top') || (q.activeDirs.length === 2 && q.distractorTop);
+      const showBottom = q.activeDirs.includes('outer_top') || (q.activeDirs.length === 2 && !q.distractorTop);
+      const topKey = q.activeDirs.includes('outer_top') ? 'outer_top' : 'outer_bottom';
+
+      stage.innerHTML = `
+        <div class="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-2xl h-full px-1">
+          <div class="min-h-[24px] flex items-center justify-center">
+            ${showTop ? buildChoiceButtonHtml(topKey, q, 'stage-row-slot') : ''}
+          </div>
+
+          <!-- Highlighted 3-in-a-row path for Anchor1 — Middle — Anchor2 -->
+          <div class="relative flex items-center justify-center gap-1.5 sm:gap-4 bg-white/55 backdrop-blur-[2px] border-4 border-dashed border-amber-300/90 rounded-[44px] px-2.5 sm:px-5 py-2 sm:py-3 shadow-inner">
+            ${buildAnchorButtonHtml(q.anchor, 'stage-row-slot')}
+            ${buildChoiceButtonHtml('middle', q, 'stage-row-slot')}
+            ${buildAnchorButtonHtml(q.anchor2, 'stage-row-slot')}
+          </div>
+
+          <div class="min-h-[24px] flex items-center justify-center">
+            ${showBottom ? buildChoiceButtonHtml('outer_bottom', q, 'stage-row-slot') : ''}
+          </div>
+        </div>`;
+    }
+
+    // NEW STAGE: Beside (Anchor + Beside right next to each other on one cozy mat; Far distractors far away)
+    function renderBesideStage(stage, q) {
+      const pairHtml = `
+        <div class="flex items-center justify-center gap-2 sm:gap-3 bg-emerald-100/75 border-4 border-emerald-300/90 rounded-[44px] px-3 sm:px-5 py-2 sm:py-3 shadow-md">
+          ${q.besideOnRight
+            ? `${buildAnchorButtonHtml(q.anchor, 'stage-row-slot')}${buildChoiceButtonHtml('beside', q, 'stage-row-slot')}`
+            : `${buildChoiceButtonHtml('beside', q, 'stage-row-slot')}${buildAnchorButtonHtml(q.anchor, 'stage-row-slot')}`
+          }
+        </div>`;
+
+      const farKeys = q.activeDirs.filter(d => d !== 'beside');
+      const farHtml = `
+        <div class="flex items-center justify-center gap-6 sm:gap-12 w-full">
+          ${farKeys.map(k => buildChoiceButtonHtml(k, q, 'stage-row-slot')).join('')}
+        </div>`;
+
+      const dividerHtml = `<div class="w-3/4 max-w-sm border-t-2 border-dashed border-white/80 my-0.5"></div>`;
+
+      stage.innerHTML = `
+        <div class="flex flex-col items-center justify-between gap-3 sm:gap-5 w-full max-w-2xl py-2 sm:py-4 h-full max-h-[430px]">
+          ${q.pairOnTop ? `${pairHtml}${dividerHtml}${farHtml}` : `${farHtml}${dividerHtml}${pairHtml}`}
+        </div>`;
+    }
+
+    function setupDragAndDrop() {
+      const dragEl = document.getElementById('drag-handle');
+      const ghost = document.getElementById('drag-ghost');
+      if (!dragEl || !ghost) return;
+
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+
+      const getTargets = () => Array.from(document.querySelectorAll('[data-drop-dir]'));
+      const findHitTarget = (x, y) => {
+        for (const t of getTargets()) {
+          const r = t.getBoundingClientRect();
+          if (x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16) {
+            return t;
+          }
+        }
+        return null;
+      };
+
+      dragEl.onpointerdown = (e) => {
+        if (isLocked) return;
+        e.preventDefault();
+        unlockAudio();
+        dragging = true; moved = false;
+        startX = e.clientX; startY = e.clientY;
+        const src = document.getElementById('drag-source');
+        if (!src) return;
+        ghost.innerHTML = `<div class="w-24 h-24">${src.innerHTML}</div>`;
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+        ghost.style.display = 'block';
+        src.style.opacity = '0.3';
+        try { dragEl.setPointerCapture(e.pointerId); } catch (err) {}
+      };
+
+      dragEl.onpointermove = (e) => {
+        if (!dragging) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) moved = true;
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+        const hit = findHitTarget(e.clientX, e.clientY);
+        getTargets().forEach(t => t.classList.toggle('drag-over', t === hit));
+      };
+
+      const endDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        ghost.style.display = 'none';
+        const src = document.getElementById('drag-source');
+        if (src) src.style.opacity = '1';
+        getTargets().forEach(t => t.classList.remove('drag-over'));
+        try { dragEl.releasePointerCapture(e.pointerId); } catch (err) {}
+        const hit = findHitTarget(e.clientX, e.clientY);
+        if (hit) handleAnswer(hit.getAttribute('data-drop-dir'), hit, true);
+        else if (!moved) { playBoingSound(); speakCurrentPrompt(false); }
+      };
+
+      dragEl.onpointerup = endDrag;
+      dragEl.onpointercancel = endDrag;
+    }
+
+    function animateArcFlight(svgHtml, fromEl, toEl, onDone) {
+      if (!fromEl || !toEl) { onDone(); return; }
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+      const sx = r1.left + r1.width / 2, sy = r1.top + r1.height / 2;
+      const ex = r2.left + r2.width / 2, ey = r2.top + r2.height / 2;
+
+      const clone = document.createElement('div');
+      clone.className = 'flying-clone w-20 h-20 sm:w-24 sm:h-24';
+      clone.innerHTML = svgHtml;
+      clone.style.left = `${sx - 44}px`;
+      clone.style.top = `${sy - 44}px`;
+      document.body.appendChild(clone);
+
+      const startTime = performance.now();
+      const duration = 400;
+      const arcHeight = 95;
+
+      function step(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const x = sx + (ex - sx) * ease;
+        const y = sy + (ey - sy) * ease - Math.sin(t * Math.PI) * arcHeight;
+        const scale = 1 + Math.sin(t * Math.PI) * 0.28;
+        clone.style.left = `${x - 44}px`;
+        clone.style.top = `${y - 44}px`;
+        clone.style.transform = `scale(${scale})`;
+        if (t < 1) requestAnimationFrame(step);
+        else { clone.remove(); onDone(); }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function spawnParticles(el, emojis = ['⭐', '✨', '💛', '🎉', '❤️']) {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      for (let i = 0; i < 12; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = emojis[i % emojis.length];
+        p.style.left = `${cx}px`;
+        p.style.top = `${cy}px`;
+        document.body.appendChild(p);
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.38;
+        const dist = 60 + Math.random() * 72;
+        requestAnimationFrame(() => {
+          p.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist - 22}px) scale(1.3)`;
+          p.style.opacity = '0';
+        });
+        setTimeout(() => p.remove(), 920);
+      }
+    }
+
+    function clearAllHints() {
+      document.querySelectorAll('.anim-hint').forEach(n => n.classList.remove('anim-hint'));
+      document.querySelectorAll('.hint-finger').forEach(n => n.remove());
+    }
+
+    function handleAnswer(dir, el, fromDrag = false) {
+      if (isLocked || !currentQuestion) return;
+      unlockAudio();
+      const q = currentQuestion;
+
+      if (dir === q.targetDir) {
+        isLocked = true;
+        clearAllHints();
+
+        const srcEl = document.getElementById('drag-source');
+        const placeHopResult = () => {
+          if (q.isContainer && dir === 'inside') {
+            const holder = document.getElementById('inside-holder');
+            if (holder) {
+              holder.innerHTML = `<div class="flex flex-col items-center">
+                <div class="w-20 h-20 sm:w-28 sm:h-28">${SVG_CHARS[q.mover.id]}</div>
+                <span class="text-xs sm:text-sm font-black text-amber-950 bg-white/95 px-2 py-0.5 rounded-full -mt-2 shadow-sm">${q.mover.name}</span>
+              </div>`;
+            }
+          } else {
+            el.classList.remove('drop-zone');
+            el.classList.add('story-pad');
+            el.innerHTML = `<div class="w-[82%] h-[82%]">${SVG_CHARS[q.mover.id]}</div>
+              <span class="text-xs sm:text-base font-black text-amber-950 bg-white/95 px-2.5 py-0.5 rounded-full -mt-1.5 shadow-sm">${q.mover.name}</span>`;
+          }
+          finishCorrect(el, q);
+        };
+
+        // Mode: PAINT (Magic Coloring!)
+        if (q.mode === 'paint') {
+          const doPaint = () => {
+            playPaintSplashSound();
+            const bwNode = el.classList.contains('coloring-bw') ? el : el.querySelector('.coloring-bw');
+            if (bwNode) {
+              bwNode.classList.remove('coloring-bw', 'coloring-paper');
+              bwNode.classList.add('story-pad', 'anim-paint-bloom');
+            }
+            const tag = el.querySelector('.paint-tag');
+            if (tag) tag.remove();
+            spawnParticles(el, ['🎨', '🌈', '✨', '💖', '💛', '💙']);
+            setTimeout(() => finishCorrect(el, q), 280);
+          };
+          if (srcEl) srcEl.style.opacity = '0.2';
+          if (fromDrag) doPaint();
+          else animateArcFlight(SVG_BRUSH, srcEl, el, doPaint);
+          return;
+        }
+
+        // Mode: PEEKABOO (Hide and Seek!)
+        if (q.mode === 'peekaboo') {
+          playPeekSound();
+          el.classList.add('peek-revealed');
+          const nameBadge = el.querySelector('.peek-name');
+          if (nameBadge) nameBadge.classList.remove('is-hidden');
+          spawnParticles(el, ['👀', '🎉', '⭐', '✨', '❤️']);
+          setTimeout(() => finishCorrect(el, q), 320);
+          return;
+        }
+
+        // Mode: HOP
+        if (q.mode === 'hop') {
+          playBoingSound();
+          if (srcEl) srcEl.style.opacity = '0.2';
+          if (fromDrag) placeHopResult();
+          else animateArcFlight(SVG_CHARS[q.mover.id], srcEl, el, placeHopResult);
+          return;
+        }
+
+        // Mode: FEED
+        if (q.mode === 'feed') {
+          const doChomp = () => {
+            playChompSound();
+            const chompTarget = (q.isContainer && dir === 'inside') ? (document.getElementById('inside-holder') || el) : el;
+            chompTarget.classList.add('anim-chomp');
+            spawnParticles(el, ['😋', '💛', '✨', '🍎', '⭐']);
+            setTimeout(() => finishCorrect(el, q), 320);
+          };
+          if (srcEl) srcEl.style.opacity = '0.2';
+          if (fromDrag) doChomp();
+          else animateArcFlight(q.treat.svg, srcEl, el, doChomp);
+          return;
+        }
+
+        // Mode: BUBBLE
+        if (q.mode === 'bubble') {
+          playBubblePopSound();
+          if (q.isContainer && dir === 'inside') {
+            const bub = el.querySelector('.magic-bubble');
+            if (bub) bub.classList.remove('magic-bubble', 'anim-bubble');
+          } else {
+            el.classList.remove('magic-bubble', 'anim-bubble');
+            el.classList.add('story-pad', 'anim-pop');
+          }
+          spawnParticles(el, ['🫧', '✨', '⭐', '🎉', '💫']);
+          setTimeout(() => finishCorrect(el, q), 220);
+          return;
+        }
+
+        // Default: FIND
+        finishCorrect(el, q);
+      } else {
+        /* ==============================================================
+           FIXED: IMMEDIATE WARM VOICE FEEDBACK ON EVERY WRONG ATTEMPT!
+           ============================================================== */
+        wrongAttempts++;
+        playWrongSound();
+        el.classList.remove('anim-wobble');
+        void el.offsetWidth;
+        el.classList.add('anim-wobble');
+
+        const tappedMeta = DIR_META[dir];
+        const targetMeta = DIR_META[q.targetDir];
+        const refName = q.targetDir === 'middle' ? `${q.anchor.name}同${q.anchor2.name}` : q.anchor.name;
+
+        if (wrongAttempts === 1) {
+          let msg = '';
+          let spoken = '';
+          if (q.targetDir === 'middle') {
+            msg = `呢度唔係中間喎，再搵吓${refName}嘅「中間」啦！`;
+            spoken = `呢度唔係中間喎，唔緊要，我哋再搵吓${refName}嘅中間啦！`;
+          } else if (q.targetDir === 'beside') {
+            msg = `呢度離${q.anchor.name}好遠喎，再搵吓喺「隔離」好近嗰個啦！`;
+            spoken = `呢度離${q.anchor.name}好遠喎，唔緊要，我哋再搵吓喺隔離好近嗰個啦！`;
+          } else {
+            const tappedLabel = tappedMeta ? tappedMeta.label : '呢度';
+            msg = `呢度係${refName}嘅${tappedLabel}喎，再搵吓「${targetMeta.label}」啦！`;
+            spoken = `呢度係${refName}嘅${tappedLabel}喎，唔緊要，我哋再搵吓${targetMeta.label}啦！`;
+          }
+          showToast(`💛 ${msg}`, 'bg-amber-100 text-amber-950 border-amber-400');
+          speakCue('wrong_1', spoken);
+        } else {
+          const rightEl = document.getElementById(`slot-${q.targetDir}`);
+          if (rightEl) {
+            rightEl.classList.add('anim-hint');
+            if (!rightEl.querySelector('.hint-finger')) {
+              const finger = document.createElement('div');
+              finger.className = 'hint-finger';
+              finger.textContent = '👇';
+              rightEl.appendChild(finger);
+            }
+          }
+          const hintMsg = `睇吓發光嗰度，就係「${targetMeta.label}」啦！`;
+          showToast(`✨ ${hintMsg}`, 'bg-yellow-100 text-amber-950 border-yellow-400');
+          speakCue('wrong_2', `睇吓發光嗰度，呢度就係${refName}嘅${targetMeta.label}啦，撳吓佢呀！`);
+        }
+      }
+    }
+
+    async function finishCorrect(el, q) {
+      const mySession = roundSessionId;
+      playCorrectSound();
+
+      const animTarget = (q.isContainer && q.targetDir === 'inside')
+        ? (document.getElementById('inside-holder') || el)
+        : el;
+      animTarget.classList.add('is-happy', 'anim-happy');
+      spawnParticles(el);
+
+      const d = DIR_META[q.targetDir].label;
+      const refName = q.targetDir === 'middle' ? `${q.anchor.name}同${q.anchor2.name}` : q.anchor.name;
+      let praise = `好叻呀！${q.mover.name}喺${refName}嘅${d}！`;
+      if (q.mode === 'feed') praise = `好好味呀！${q.mover.name}多謝你！`;
+      else if (q.mode === 'paint') praise = `油得好靚呀！${q.mover.name}好開心！`;
+      else if (q.mode === 'peekaboo') praise = `搵到${q.mover.name}啦！喺${refName}嘅${d}！`;
+
+      showToast(`🌟 ${praise}`, 'bg-emerald-100 text-emerald-950 border-emerald-400');
+
+      currentQuestionIndex++;
+      renderStarProgress();
+      clearPendingGameTimers();
+
+      // Rotate between praise_1 and praise_2 if parent recorded both
+      const praiseKey = (voiceRecordings.praise_2 && currentQuestionIndex % 2 === 0) ? 'praise_2' : 'praise_1';
+
+      // Strictly wait for BOTH animation AND speech to finish completely before advancing
+      const minAnimDone = new Promise(r => setTimeout(r, 1450));
+      const speechDone = speakCue(praiseKey, praise);
+      await Promise.all([minAnimDone, speechDone]);
+
+      if (mySession !== roundSessionId) return;
+      if (document.getElementById('screen-game').classList.contains('is-hidden')) return;
+
+      const afterPause = settings.voiceSource === 'off' ? 280 : 480;
+      nextQuestionTimer = setTimeout(() => {
+        if (mySession !== roundSessionId) return;
+        if (document.getElementById('screen-game').classList.contains('is-hidden')) return;
+        if (currentQuestionIndex >= settings.questionsPerRound) onRoundComplete();
+        else nextQuestion(false);
+      }, afterPause);
+    }
+
+    /* =====================================================================
+       9. SURPRISE EGG HATCHING & COLLECTIBLE STICKER ALBUM
+       ===================================================================== */
+    let eggTapCount = 0;
+    let eggHatched = false;
+    let lastHatchedChar = null;
+    function onRoundComplete() {
+      playFanfareSound();
+      eggTapCount = 0;
+      eggHatched = false;
+
+      const modal = document.getElementById('modal-celebrate');
+      const visualEl = document.getElementById('celebrate-visual');
+      const titleEl = document.getElementById('celebrate-title');
+      const descEl = document.getElementById('celebrate-desc');
+      const actionsEl = document.getElementById('celebrate-actions');
+
+      titleEl.textContent = '🎉 儲齊星星啦！';
+      descEl.textContent = '快啲拍 3 下打開彩虹驚喜蛋，拎新動物貼紙！';
+      visualEl.innerHTML = `
+        <button id="surprise-egg-btn" onclick="tapSurpriseEgg(this)" class="anim-egg-idle cursor-pointer focus:outline-none">
+          ${getEggSvg(0)}
+        </button>
+        <div id="egg-tap-dots" class="flex items-center gap-2 mt-1">
+          <span class="w-4 h-4 rounded-full bg-amber-200 border-2 border-amber-400"></span>
+          <span class="w-4 h-4 rounded-full bg-amber-200 border-2 border-amber-400"></span>
+          <span class="w-4 h-4 rounded-full bg-amber-200 border-2 border-amber-400"></span>
+        </div>`;
+      actionsEl.innerHTML = `<span class="text-xs font-black text-amber-700 animate-pulse">👆 撳隻彩蛋 3 下啦！</span>`;
+
+      modal.classList.remove('is-hidden');
+      speakCue('round_win', '好叻呀！儲齊星星啦，快啲拍三下打開驚喜蛋啦！');
+    }
+
+    function tapSurpriseEgg(btn) {
+      if (eggHatched) return;
+      unlockAudio();
+      eggTapCount++;
+
+      const dots = document.getElementById('egg-tap-dots');
+      if (dots) {
+        dots.innerHTML = [1, 2, 3].map(i =>
+          `<span class="w-4 h-4 rounded-full border-2 ${i <= eggTapCount ? 'bg-amber-400 border-amber-600 scale-110' : 'bg-amber-100 border-amber-300'} transition-all"></span>`
+        ).join('');
+      }
+
+      if (eggTapCount < 3) {
+        playEggCrackSound();
+        btn.classList.remove('anim-egg-idle', 'anim-egg-tap');
+        void btn.offsetWidth;
+        btn.innerHTML = getEggSvg(eggTapCount);
+        btn.classList.add('anim-egg-tap');
+        spawnParticles(btn, ['✨', '💫', '⭐']);
+        return;
+      }
+
+      // HATCH!
+      eggHatched = true;
+      playFanfareSound();
+      spawnParticles(btn, ['🎉', '🌈', '⭐', '💖', '✨', '🎊']);
+
+      // Pick a locked animal first (prefer current theme), or random if all collected
+      const lockedAll = ALL_COLLECTIBLES.filter(c => !unlockedStickers.includes(c.id));
+      const themeCharIds = THEMES[currentThemeId].chars.map(c => c.id);
+      const lockedInTheme = lockedAll.filter(c => themeCharIds.includes(c.id));
+      const pool = lockedInTheme.length ? lockedInTheme : (lockedAll.length ? lockedAll : ALL_COLLECTIBLES);
+      const hatched = pool[Math.floor(Math.random() * pool.length)];
+      lastHatchedChar = hatched;
+      const isBrandNew = !unlockedStickers.includes(hatched.id);
+      if (isBrandNew) {
+        unlockedStickers.push(hatched.id);
+        saveUnlockedStickers();
+      }
+
+      const visualEl = document.getElementById('celebrate-visual');
+      const titleEl = document.getElementById('celebrate-title');
+      const descEl = document.getElementById('celebrate-desc');
+      const actionsEl = document.getElementById('celebrate-actions');
+
+      visualEl.innerHTML = `
+        <div class="relative flex flex-col items-center">
+          <div class="w-36 h-36 bg-gradient-to-b from-amber-100 to-yellow-50 rounded-full p-3 border-4 border-amber-300 shadow-xl is-happy anim-happy">
+            ${SVG_CHARS[hatched.id]}
+          </div>
+          <span class="mt-2 px-4 py-1 rounded-full bg-amber-400 text-amber-950 font-black text-base shadow">
+            ${isBrandNew ? '✨ 新貼紙：' : '🌟 閃亮貼紙：'}${hatched.name}
+          </span>
+        </div>`;
+
+      titleEl.textContent = `嘩！孵出咗「${hatched.name}」！`;
+      descEl.textContent = settings.drawingReward
+        ? `已經收落你嘅貼紙簿（${unlockedStickers.length}/${ALL_COLLECTIBLES.length}），而家可以去畫畫用佢做印章啦！`
+        : `已經收落你嘅動物貼紙簿（${unlockedStickers.length}/${ALL_COLLECTIBLES.length}）！`;
+
+      if (settings.drawingReward) {
+        actionsEl.innerHTML = `
+          <button onclick="openDrawingStudio()" class="btn-bubbly bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black px-5 py-3 rounded-2xl text-base sm:text-lg w-full sm:w-auto">🎨 開始畫畫！</button>
+          <button onclick="captureCelebrationSnapshot()" class="btn-bubbly bg-sky-500 text-white font-black px-4 py-3 rounded-2xl text-sm sm:text-base w-full sm:w-auto">📸 儲相留念</button>
+          <button onclick="replayRound()" class="btn-bubbly bg-slate-100 text-slate-700 font-bold px-4 py-3 rounded-2xl text-sm sm:text-base w-full sm:w-auto">🔄 直接再玩</button>`;
+        speakCue('praise_1', `嘩！孵出咗${hatched.name}貼紙呀！而家可以畫畫獎勵時間啦！`);
+      } else {
+        actionsEl.innerHTML = `
+          <button onclick="replayRound()" class="btn-bubbly bg-emerald-500 text-white font-black px-5 py-3 rounded-2xl text-base sm:text-lg w-full sm:w-auto">🔄 再玩一局</button>
+          <button onclick="captureCelebrationSnapshot()" class="btn-bubbly bg-sky-500 text-white font-black px-4 py-3 rounded-2xl text-sm sm:text-base w-full sm:w-auto">📸 儲相留念</button>
+          <button onclick="goHome()" class="btn-bubbly bg-slate-100 text-slate-700 font-bold px-4 py-3 rounded-2xl text-sm sm:text-base w-full sm:w-auto">🏠 換其他主題</button>`;
+        speakCue('praise_1', `嘩！孵出咗${hatched.name}貼紙呀！你真係太叻啦！`);
+      }
+    }
+
+    function openStickerAlbum() {
+      unlockAudio();
+      playTone(580, 0, 0.1, 'triangle', 0.14);
+      document.getElementById('album-subtitle').textContent = `已收集 ${unlockedStickers.length} / ${ALL_COLLECTIBLES.length} 隻動物貼紙（每玩完一局可以拍開驚喜蛋！）`;
+      const grid = document.getElementById('album-grid');
+      grid.innerHTML = ALL_COLLECTIBLES.map(c => {
+        const owned = unlockedStickers.includes(c.id);
+        return `<button onclick="${owned ? `playAlbumChar(this, '${c.name}')` : ''}" class="rounded-3xl p-2.5 flex flex-col items-center justify-center border-2 ${owned ? 'bg-white border-amber-300 shadow-md active:scale-95 transition-transform' : 'bg-amber-100/50 border-dashed border-amber-300 opacity-60 cursor-default'}">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 ${owned ? '' : 'brightness-0 opacity-20'}">${SVG_CHARS[c.id]}</div>
+          <span class="mt-1 text-xs font-black ${owned ? 'text-amber-950' : 'text-amber-700'}">${owned ? c.name : '？？？'}</span>
+        </button>`;
+      }).join('');
+      document.getElementById('modal-album').classList.remove('is-hidden');
+    }
+
+    function playAlbumChar(btn, name) {
+      unlockAudio();
+      playBoingSound();
+      btn.classList.remove('is-happy', 'anim-happy');
+      void btn.offsetWidth;
+      btn.classList.add('is-happy', 'anim-happy');
+      spawnParticles(btn, ['⭐', '❤️', '✨']);
+      speakCue(null, name);
+      setTimeout(() => btn.classList.remove('is-happy', 'anim-happy'), 800);
+    }
+
+    function closeStickerAlbum() {
+      document.getElementById('modal-album').classList.add('is-hidden');
+    }
+
+    function replayRound() {
+      document.getElementById('modal-celebrate').classList.add('is-hidden');
+      startTheme(currentThemeId);
+    }
+
+    /* =====================================================================
+       10. DRAWING REWARD STUDIO (WITH COLLECTED STICKERS!)
+       ===================================================================== */
+    const COLORS = ['#2D221C', '#FFFFFF', '#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#A855F7', '#EC4899', 'rainbow'];
+    let canvas, ctx, isDrawing = false, lastDrawX = 0, lastDrawY = 0, brushColor = '#3B82F6', brushSize = 16, isEraser = false, isFillMode = false, activeStickerId = null, rainbowHue = 0, undoStack = [], drawTimerInterval = null;
+
+    function updateDrawToolButtons() {
+      const fillBtn = document.getElementById('btn-fill');
+      if (fillBtn) {
+        fillBtn.classList.toggle('border-sky-500', isFillMode);
+        fillBtn.classList.toggle('bg-sky-100', isFillMode);
+        fillBtn.classList.toggle('border-transparent', !isFillMode);
+      }
+      const eraserBtn = document.getElementById('btn-eraser');
+      if (eraserBtn) {
+        eraserBtn.classList.toggle('border-sky-500', isEraser);
+        eraserBtn.classList.toggle('bg-sky-100', isEraser);
+        eraserBtn.classList.toggle('border-transparent', !isEraser);
+      }
+    }
+
+    function openDrawingStudio() {
+      document.getElementById('modal-celebrate').classList.add('is-hidden');
+      activeStickerId = null;
+      isEraser = false;
+      isFillMode = false;
+      updateDrawToolButtons();
+      showScreen('screen-draw');
+      requestAnimationFrame(() => {
+        initDrawingCanvas(false);
+        renderColorPalette();
+        renderStickerBar();
+        startDrawTimer();
+      });
+    }
+
+    function initDrawingCanvas(preserveImage = false) {
+      canvas = document.getElementById('draw-canvas');
+      ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const wrapper = document.getElementById('canvas-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const w = Math.max(280, Math.floor(rect.width));
+      const h = Math.max(200, Math.floor(rect.height));
+      const prevData = (preserveImage && canvas.width > 1 && canvas.height > 1) ? canvas.toDataURL() : null;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (prevData) {
+        const img = new Image();
+        img.onload = () => { ctx.drawImage(img, 0, 0, w, h); };
+        img.src = prevData;
+      } else {
+        undoStack = [canvas.toDataURL()];
+      }
+
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+
+      canvas.onpointerdown = (e) => {
+        e.preventDefault();
+        unlockAudio();
+        const pos = getPos(e);
+        if (activeStickerId) { stampStickerAt(activeStickerId, pos.x, pos.y); return; }
+        if (isFillMode) { floodFillAt(pos.x, pos.y); return; }
+        isDrawing = true;
+        lastDrawX = pos.x; lastDrawY = pos.y;
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+        ctx.lineTo(pos.x + 0.1, pos.y + 0.1);
+        ctx.lineWidth = isEraser ? brushSize * 1.8 : brushSize;
+        ctx.strokeStyle = isEraser ? '#FFFFFF' : (brushColor === 'rainbow' ? `hsl(${rainbowHue}, 92%, 55%)` : brushColor);
+        ctx.stroke();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      };
+
+      canvas.onpointermove = (e) => {
+        if (!isDrawing) return;
+        const pos = getPos(e);
+        ctx.lineWidth = isEraser ? brushSize * 1.8 : brushSize;
+        if (!isEraser && brushColor === 'rainbow') {
+          rainbowHue = (rainbowHue + 5) % 360;
+          ctx.strokeStyle = `hsl(${rainbowHue}, 92%, 55%)`;
+        } else {
+          ctx.strokeStyle = isEraser ? '#FFFFFF' : brushColor;
+        }
+        ctx.beginPath();
+        ctx.moveTo(lastDrawX, lastDrawY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        lastDrawX = pos.x; lastDrawY = pos.y;
+      };
+
+      const finishStroke = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        pushUndo();
+      };
+      canvas.onpointerup = finishStroke;
+      canvas.onpointercancel = finishStroke;
+    }
+
+    function pushUndo() {
+      if (!canvas) return;
+      undoStack.push(canvas.toDataURL());
+      if (undoStack.length > 20) undoStack.shift();
+    }
+
+    function undoDraw() {
+      if (undoStack.length <= 1 || !canvas) return;
+      undoStack.pop();
+      const prev = undoStack[undoStack.length - 1];
+      const img = new Image();
+      const rect = canvas.getBoundingClientRect();
+      img.onload = () => {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, rect.width, rect.height);
+        ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      };
+      img.src = prev;
+    }
+
+    function clearCanvas() {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      pushUndo();
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function hslToRgb(h, s, l) {
+      s /= 100; l /= 100;
+      const k = n => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+      return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+    }
+
+    // Fast non-recursive flood fill (supports Retina DPR & rainbow bucket!)
+    function floodFillAt(cssX, cssY) {
+      if (!canvas || !ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const sx = Math.max(0, Math.min(cw - 1, Math.floor(cssX * (cw / rect.width))));
+      const sy = Math.max(0, Math.min(ch - 1, Math.floor(cssY * (ch / rect.height))));
+
+      let fr, fg, fb;
+      if (brushColor === 'rainbow') {
+        rainbowHue = (rainbowHue + 47) % 360;
+        [fr, fg, fb] = hslToRgb(rainbowHue, 92, 60);
+      } else {
+        [fr, fg, fb] = hexToRgb(brushColor);
+      }
+
+      const imgData = ctx.getImageData(0, 0, cw, ch);
+      const data = imgData.data;
+      const idx0 = (sy * cw + sx) * 4;
+      const sr = data[idx0], sg = data[idx0 + 1], sb = data[idx0 + 2], sa = data[idx0 + 3];
+
+      // Skip if clicking an area that is already the same color
+      if (Math.abs(sr - fr) <= 8 && Math.abs(sg - fg) <= 8 && Math.abs(sb - fb) <= 8 && sa >= 245) return;
+
+      const tol = 46;
+      const matchesStart = (p) => {
+        const o = p * 4;
+        return Math.abs(data[o] - sr) <= tol
+          && Math.abs(data[o + 1] - sg) <= tol
+          && Math.abs(data[o + 2] - sb) <= tol
+          && Math.abs(data[o + 3] - sa) <= tol;
+      };
+
+      const visited = new Uint8Array(cw * ch);
+      const stack = new Int32Array(cw * ch);
+      let sp = 0;
+      const startPos = sy * cw + sx;
+      stack[sp++] = startPos;
+      visited[startPos] = 1;
+
+      while (sp > 0) {
+        const p = stack[--sp];
+        const o = p * 4;
+        data[o] = fr;
+        data[o + 1] = fg;
+        data[o + 2] = fb;
+        data[o + 3] = 255;
+
+        const px = p % cw;
+        const py = (p - px) / cw;
+        if (px > 0) {
+          const np = p - 1;
+          if (!visited[np] && matchesStart(np)) { visited[np] = 1; stack[sp++] = np; }
+        }
+        if (px < cw - 1) {
+          const np = p + 1;
+          if (!visited[np] && matchesStart(np)) { visited[np] = 1; stack[sp++] = np; }
+        }
+        if (py > 0) {
+          const np = p - cw;
+          if (!visited[np] && matchesStart(np)) { visited[np] = 1; stack[sp++] = np; }
+        }
+        if (py < ch - 1) {
+          const np = p + cw;
+          if (!visited[np] && matchesStart(np)) { visited[np] = 1; stack[sp++] = np; }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      playPaintSplashSound();
+      pushUndo();
+    }
+
+    function renderColorPalette() {
+      const wrap = document.getElementById('color-palette');
+      wrap.innerHTML = COLORS.map(c => {
+        const selected = !isEraser && !activeStickerId && brushColor === c;
+        const bg = c === 'rainbow'
+          ? 'background: conic-gradient(#EF4444, #F59E0B, #22C55E, #3B82F6, #A855F7, #EF4444);'
+          : `background: ${c};`;
+        const borderCls = selected
+          ? 'border-slate-900 scale-110'
+          : (c === '#FFFFFF' ? 'border-slate-300 shadow' : 'border-white shadow');
+        return `<button onclick="selectColor('${c}')" style="${bg}" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full shrink-0 border-4 transition-transform ${borderCls}"></button>`;
+      }).join('');
+    }
+
+    function selectColor(c) {
+      brushColor = c; isEraser = false; activeStickerId = null;
+      updateDrawToolButtons();
+      renderColorPalette(); renderStickerBar();
+    }
+
+    function setBrushSize(sz) {
+      brushSize = sz;
+      isFillMode = false;
+      activeStickerId = null;
+      updateDrawToolButtons();
+      renderColorPalette(); renderStickerBar();
+      document.querySelectorAll('.brush-size-btn').forEach(b => {
+        const active = Number(b.getAttribute('data-bsize')) === sz;
+        b.classList.toggle('border-sky-500', active);
+        b.classList.toggle('bg-sky-100', active);
+        b.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    function toggleFillTool() {
+      isFillMode = !isFillMode;
+      isEraser = false;
+      activeStickerId = null;
+      updateDrawToolButtons();
+      renderColorPalette(); renderStickerBar();
+    }
+
+    function toggleEraser() {
+      isEraser = !isEraser;
+      isFillMode = false;
+      activeStickerId = null;
+      updateDrawToolButtons();
+      renderColorPalette(); renderStickerBar();
+    }
+
+    function renderStickerBar() {
+      // Combine current theme animals + all unlocked surprise-egg stickers (unique)
+      const ids = [];
+      THEMES[currentThemeId].chars.forEach(c => { if (!ids.includes(c.id)) ids.push(c.id); });
+      unlockedStickers.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+
+      const bar = document.getElementById('sticker-bar');
+      bar.innerHTML = ids.map(id => {
+        const active = activeStickerId === id;
+        return `<button onclick="selectSticker('${id}')" class="w-11 h-11 sm:w-12 sm:h-12 p-1 rounded-2xl border-2 shrink-0 transition-transform ${active ? 'bg-amber-200 border-amber-500 scale-110 shadow' : 'bg-slate-50 border-slate-200'}">
+          ${SVG_CHARS[id]}
+        </button>`;
+      }).join('');
+    }
+
+    function selectSticker(charId) {
+      activeStickerId = activeStickerId === charId ? null : charId;
+      isEraser = false;
+      isFillMode = false;
+      updateDrawToolButtons();
+      renderColorPalette(); renderStickerBar();
+    }
+
+    function stampStickerAt(charId, x, y) {
+      const svgStr = SVG_CHARS[charId];
+      if (!svgStr || !ctx) return;
+      // Add explicit width/height and hide happy eyes for clean SVG canvas stamping
+      const stampSvg = svgStr
+        .replace('<svg ', '<svg width="120" height="120" ')
+        .replace(/class="ch-eye-happy"/g, 'style="display:none"');
+      const img = new Image();
+      img.onload = () => {
+        const sz = 82;
+        ctx.drawImage(img, x - sz / 2, y - sz / 2, sz, sz);
+        playBubblePopSound();
+        pushUndo();
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(stampSvg);
+    }
+
+    function startDrawTimer() {
+      stopDrawTimer();
+      const badge = document.getElementById('draw-timer-badge');
+      if (!settings.drawingMinutes) { badge.classList.add('is-hidden'); return; }
+      let remaining = settings.drawingMinutes * 60;
+      const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      badge.textContent = `⏱️ ${fmt(remaining)}`;
+      badge.classList.remove('is-hidden');
+
+      drawTimerInterval = setInterval(() => {
+        remaining--;
+        badge.textContent = `⏱️ ${fmt(Math.max(0, remaining))}`;
+        if (remaining <= 0) {
+          stopDrawTimer();
+          playFanfareSound();
+          document.getElementById('celebrate-visual').innerHTML = `<div class="text-7xl anim-star-pop">⏰</div>`;
+          document.getElementById('celebrate-title').textContent = '畫畫時間夠鐘啦！';
+          document.getElementById('celebrate-desc').textContent = '你畫得好靚呀！我哋再去玩動物小冒險好唔好？';
+          document.getElementById('celebrate-actions').innerHTML = `
+            <button onclick="replayRound()" class="btn-bubbly bg-emerald-500 text-white font-black px-6 py-3 rounded-2xl text-lg w-full sm:w-auto">🔄 再玩一局</button>
+            <button onclick="goHome()" class="btn-bubbly bg-slate-100 text-slate-700 font-bold px-5 py-3 rounded-2xl w-full sm:w-auto">🏠 換主題</button>`;
+          document.getElementById('modal-celebrate').classList.remove('is-hidden');
+          speakCue(null, '畫畫時間夠鐘啦，你畫得好靚呀！');
+        }
+      }, 1000);
+    }
+
+    function stopDrawTimer() {
+      if (drawTimerInterval) { clearInterval(drawTimerInterval); drawTimerInterval = null; }
+    }
+
+    function finishDrawingEarly() {
+      stopDrawTimer();
+      replayRound();
+    }
+
+    /* =====================================================================
+       10B. CAP SCREEN / SNAPSHOT GENERATOR (DRAWING, ALBUM & CELEBRATION)
+       Produces crisp offline PNGs with zero external assets; supports iPhone
+       long-press save, Web Share API & direct download.
+       ===================================================================== */
+    let currentSnapshotDataUrl = '';
+    let currentSnapshotFileName = 'spatial_adventure.png';
+
+    function loadSvgAsImage(svgStr, size = 160, happy = false) {
+      return new Promise((resolve) => {
+        if (!svgStr) { resolve(null); return; }
+        let clean = svgStr.replace('<svg ', `<svg width="${size}" height="${size}" `);
+        if (happy) {
+          clean = clean
+            .replace(/class="ch-eye-open"/g, 'style="display:none"')
+            .replace(/class="ch-eye-happy"/g, 'style="opacity:1"');
+        } else {
+          clean = clean.replace(/class="ch-eye-happy"/g, 'style="display:none"');
+        }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(clean);
+      });
+    }
+
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function openSnapshotModal(dataUrl, title, filename) {
+      currentSnapshotDataUrl = dataUrl;
+      currentSnapshotFileName = filename;
+      document.getElementById('snapshot-title').textContent = title;
+      document.getElementById('snapshot-img').src = dataUrl;
+      document.getElementById('modal-snapshot').classList.remove('is-hidden');
+      playBubblePopSound();
+    }
+
+    function closeSnapshotModal() {
+      document.getElementById('modal-snapshot').classList.add('is-hidden');
+    }
+
+    async function shareSnapshotImage() {
+      if (!currentSnapshotDataUrl) return;
+      try {
+        const res = await fetch(currentSnapshotDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], currentSnapshotFileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: '動物方位小冒險留念'
+          });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+      downloadSnapshotImage();
+    }
+
+    function downloadSnapshotImage() {
+      if (!currentSnapshotDataUrl) return;
+      const a = document.createElement('a');
+      a.href = currentSnapshotDataUrl;
+      a.download = currentSnapshotFileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function captureDrawingSnapshot() {
+      if (!canvas) return;
+      unlockAudio();
+      const pad = 28;
+      const footerH = 74;
+      const outW = Math.max(720, canvas.width);
+      const scale = outW / canvas.width;
+      const drawH = Math.round(canvas.height * scale);
+
+      const off = document.createElement('canvas');
+      off.width = outW + pad * 2;
+      off.height = drawH + pad * 2 + footerH;
+      const c = off.getContext('2d');
+
+      const grad = c.createLinearGradient(0, 0, 0, off.height);
+      grad.addColorStop(0, '#FEF3C7');
+      grad.addColorStop(1, '#E0F2FE');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, off.width, off.height);
+
+      // White framed canvas
+      drawRoundedRect(c, pad, pad, outW, drawH, 28);
+      c.fillStyle = '#FFFFFF';
+      c.fill();
+      c.save();
+      c.clip();
+      c.drawImage(canvas, pad, pad, outW, drawH);
+      c.restore();
+      c.lineWidth = 6;
+      c.strokeStyle = '#FBBF24';
+      c.stroke();
+
+      // Cute caption ribbon
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`;
+      c.fillStyle = '#78350F';
+      c.font = 'bold 30px "Noto Sans TC", -apple-system, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`🎨 小畫家作品・動物方位小冒險 (${dateStr})`, off.width / 2, drawH + pad + 52);
+
+      openSnapshotModal(off.toDataURL('image/png'), '📸 小畫家作品已準備好！', `小畫家作品_${dateStr.replace(/\//g, '')}.png`);
+    }
+
+    async function captureAlbumSnapshot() {
+      unlockAudio();
+      const cols = 3;
+      const rows = Math.ceil(ALL_COLLECTIBLES.length / cols);
+      const cardW = 240, cardH = 220, gap = 22, pad = 36, headerH = 128;
+
+      const off = document.createElement('canvas');
+      off.width = pad * 2 + cols * cardW + (cols - 1) * gap;
+      off.height = headerH + pad + rows * cardH + (rows - 1) * gap + 40;
+      const c = off.getContext('2d');
+
+      const grad = c.createLinearGradient(0, 0, 0, off.height);
+      grad.addColorStop(0, '#FEF3C7');
+      grad.addColorStop(1, '#DCFCE7');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, off.width, off.height);
+
+      // Header
+      c.fillStyle = '#78350F';
+      c.font = '900 44px "Noto Sans TC", -apple-system, sans-serif';
+      c.textAlign = 'center';
+      c.fillText('📖 動物貼紙簿', off.width / 2, 66);
+      c.fillStyle = '#B45309';
+      c.font = 'bold 26px "Noto Sans TC", -apple-system, sans-serif';
+      c.fillText(`已收集 ${unlockedStickers.length} / ${ALL_COLLECTIBLES.length} 隻動物好朋友 ⭐`, off.width / 2, 108);
+
+      const imgs = await Promise.all(ALL_COLLECTIBLES.map(item => loadSvgAsImage(SVG_CHARS[item.id], 150, true)));
+
+      ALL_COLLECTIBLES.forEach((item, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = pad + col * (cardW + gap);
+        const y = headerH + row * (cardH + gap);
+        const owned = unlockedStickers.includes(item.id);
+
+        drawRoundedRect(c, x, y, cardW, cardH, 28);
+        c.fillStyle = owned ? '#FFFFFF' : 'rgba(254, 243, 199, 0.72)';
+        c.fill();
+        c.lineWidth = 4;
+        c.strokeStyle = owned ? '#FBBF24' : '#FCD34D';
+        c.stroke();
+
+        const img = imgs[idx];
+        if (img) {
+          c.save();
+          if (!owned) c.globalAlpha = 0.16;
+          c.drawImage(img, x + (cardW - 140) / 2, y + 16, 140, 140);
+          c.restore();
+        }
+        c.fillStyle = owned ? '#451A03' : '#B45309';
+        c.font = 'bold 28px "Noto Sans TC", -apple-system, sans-serif';
+        c.textAlign = 'center';
+        c.fillText(owned ? item.name : '？？？', x + cardW / 2, y + cardH - 22);
+      });
+
+      openSnapshotModal(off.toDataURL('image/png'), '📸 動物貼紙簿留念', '動物貼紙簿.png');
+    }
+
+    async function captureCelebrationSnapshot() {
+      if (!lastHatchedChar) return;
+      unlockAudio();
+      const off = document.createElement('canvas');
+      off.width = 760;
+      off.height = 860;
+      const c = off.getContext('2d');
+
+      const grad = c.createLinearGradient(0, 0, 0, off.height);
+      grad.addColorStop(0, '#BAE6FD');
+      grad.addColorStop(0.55, '#FEF3C7');
+      grad.addColorStop(1, '#DCFCE7');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, off.width, off.height);
+
+      // Decorative card
+      drawRoundedRect(c, 42, 42, off.width - 84, off.height - 84, 44);
+      c.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      c.fill();
+      c.lineWidth = 10;
+      c.strokeStyle = '#FBBF24';
+      c.stroke();
+
+      c.textAlign = 'center';
+      c.fillStyle = '#B45309';
+      c.font = '900 46px "Noto Sans TC", -apple-system, sans-serif';
+      c.fillText('🎉 小小冒險家過關啦！', off.width / 2, 138);
+
+      // Stars row
+      c.font = '46px sans-serif';
+      const starStr = '⭐'.repeat(Math.min(10, settings.questionsPerRound));
+      c.fillText(starStr, off.width / 2, 212);
+
+      // Golden circle behind hatched animal
+      c.beginPath();
+      c.arc(off.width / 2, 430, 160, 0, Math.PI * 2);
+      c.fillStyle = '#FEF08A';
+      c.fill();
+      c.lineWidth = 10;
+      c.strokeStyle = '#F59E0B';
+      c.stroke();
+
+      const img = await loadSvgAsImage(SVG_CHARS[lastHatchedChar.id], 260, true);
+      if (img) c.drawImage(img, off.width / 2 - 130, 430 - 130, 260, 260);
+
+      c.fillStyle = '#451A03';
+      c.font = '900 42px "Noto Sans TC", -apple-system, sans-serif';
+      c.fillText(`孵出咗「${lastHatchedChar.name}」貼紙！`, off.width / 2, 668);
+
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`;
+      c.fillStyle = '#0369A1';
+      c.font = 'bold 28px "Noto Sans TC", -apple-system, sans-serif';
+      c.fillText(`動物方位小冒險・已收集 ${unlockedStickers.length}/${ALL_COLLECTIBLES.length} 張 (${dateStr})`, off.width / 2, 744);
+
+      openSnapshotModal(off.toDataURL('image/png'), '📸 過關慶祝留念相', `過關留念_${lastHatchedChar.name}.png`);
+    }
+
+    /* =====================================================================
+       11. PARENT SETTINGS MODAL
+       ===================================================================== */
+    let settingsBackup = null;
+
+    function openSettings() {
+      unlockAudio();
+      settingsBackup = { ...settings };
+      syncSettingsUI();
+      document.getElementById('modal-settings').classList.remove('is-hidden');
+    }
+
+    function closeSettings() {
+      if (settingsBackup) {
+        settings = { ...settingsBackup };
+        settingsBackup = null;
+        syncQuickVoiceButton();
+      }
+      document.getElementById('modal-settings').classList.add('is-hidden');
+    }
+
+    function setSetting(key, val) {
+      settings[key] = val;
+      syncSettingsUI();
+    }
+
+    function toggleDrawingSetting() {
+      settings.drawingReward = !settings.drawingReward;
+      syncSettingsUI();
+    }
+
+    function syncOptionGroup(containerId, currentVal, isCompact = false) {
+      const sizeCls = isCompact ? 'py-1.5 text-xs' : 'py-2 text-xs sm:text-sm';
+      document.querySelectorAll(`#${containerId} .opt-btn`).forEach(btn => {
+        const active = String(btn.getAttribute('data-val')) === String(currentVal);
+        btn.className = `opt-btn ${sizeCls} rounded-xl font-black border-2 transition-colors ${active ? 'bg-sky-500 text-white border-sky-500' : 'bg-slate-50 text-slate-700 border-slate-200'}`;
+      });
+    }
+
+    function syncToggle(btnId, isOn) {
+      const btn = document.getElementById(btnId);
+      btn.className = `w-14 h-8 rounded-full transition-colors p-1 flex items-center shrink-0 ${isOn ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}`;
+    }
+
+    function syncSettingsUI() {
+      syncOptionGroup('set-questions', settings.questionsPerRound, false);
+      syncOptionGroup('set-dir', settings.directionFilter, false);
+      syncOptionGroup('set-diff', settings.difficulty, false);
+      syncOptionGroup('set-drawmin', settings.drawingMinutes, true);
+      syncOptionGroup('set-vsource', settings.voiceSource, true);
+      syncOptionGroup('set-vtone', settings.voiceTone, true);
+      syncToggle('toggle-drawing', settings.drawingReward);
+      document.getElementById('draw-timer-row').classList.toggle('is-hidden', !settings.drawingReward);
+      const hideSys = settings.voiceSource === 'off' || settings.voiceSource === 'parent_only';
+      document.getElementById('voice-system-box').classList.toggle('is-hidden', hideSys);
+      updateRecSummaryText();
+      populateCantoneseVoicePicker();
+    }
+
+    function saveAndCloseSettings() {
+      settingsBackup = null;
+      saveSettings();
+      document.getElementById('modal-settings').classList.add('is-hidden');
+      if (!document.getElementById('screen-game').classList.contains('is-hidden')) {
+        roundSessionId++;
+        clearPendingGameTimers();
+        stopAllSpeech();
+        currentQuestionIndex = Math.min(currentQuestionIndex, settings.questionsPerRound - 1);
+        renderStarProgress();
+        nextQuestion(true);
+      }
+    }
+
+    /* =====================================================================
+       12. SAFE INITIALIZATION & RESIZE HANDLING
+       ===================================================================== */
+    let appInitialized = false;
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+      try {
+        renderHomeThemes();
+        initVoiceDB();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+            populateCantoneseVoicePicker();
+          };
+        }
+      } catch (err) {
+        settings = { ...DEFAULT_SETTINGS };
+        renderHomeThemes();
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('screen-draw').classList.contains('is-hidden') && canvas) {
+        initDrawingCanvas(true);
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.onload = initApp;
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
