@@ -1,0 +1,10 @@
+{
+  "name": "動物方位小冒險",
+  "short_name": "方位小冒險",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#BAE6FD",
+  "theme_color": "#BAE6FD",
+  "orientation": "portrait"
+}
