@@ -1,4 +1,4 @@
-const CACHE_NAME = 'animal-spatial-adv-v10';
+const CACHE_NAME = 'animal-spatial-adv-v13';
 const APP_SHELL = [
   './',
   './index.html',
